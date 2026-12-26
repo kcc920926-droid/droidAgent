@@ -40,6 +40,7 @@ const (
 
 	eventNotification = "notification"
 	eventTest         = "test"
+	eventHealth       = "health"
 )
 
 var (
@@ -68,12 +69,21 @@ type webhookNotification struct {
 	ReplyKey  string `json:"reply_key,omitempty"`
 }
 
+// webhookHealth carries a device health alert (no user or app content).
+type webhookHealth struct {
+	Kind    string `json:"kind"`
+	Level   string `json:"level,omitempty"`
+	Message string `json:"message"`
+	Device  string `json:"device,omitempty"`
+}
+
 // webhookRequest is the body of POST /control/webhook.
 type webhookRequest struct {
 	URL          string               `json:"url"`
 	Secret       string               `json:"secret"`
 	Event        string               `json:"event"`
 	Notification *webhookNotification `json:"notification"`
+	Health       *webhookHealth       `json:"health,omitempty"`
 	// Wait delivers before answering and reports the result (the Send Test
 	// button). Without it the delivery is queued and the call returns at once.
 	Wait bool `json:"wait"`
@@ -328,11 +338,59 @@ func signWebhook(secret string, body []byte) string {
 	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
 }
 
+func isSlackWebhookHost(host string) bool {
+	h := normalizeHost(host)
+	return h == "hooks.slack.com" || h == "hooks.slack-gov.com"
+}
+
+func formatSlackNotificationText(n *webhookNotification) string {
+	header := "[DroidPod]"
+	if n.App != "" {
+		header += " " + n.App
+	}
+	if n.Title != "" {
+		header += " · " + n.Title
+	}
+	text := header
+	if n.Text != "" {
+		text += "\n" + n.Text
+	}
+	return clipText(text, 3000)
+}
+
+func formatHealthText(h *webhookHealth) string {
+	icon := "ℹ️"
+	switch strings.ToLower(h.Level) {
+	case "warn", "warning":
+		icon = "⚠️"
+	case "error", "critical":
+		icon = "🚨"
+	}
+	prefix := "[DroidPod]"
+	if d := strings.TrimSpace(h.Device); d != "" {
+		prefix = "[DroidPod · " + d + "]"
+	}
+	return clipText(prefix+" "+icon+" "+strings.TrimSpace(h.Kind)+": "+strings.TrimSpace(h.Message), 3000)
+}
+
 // webhookBody builds the JSON a receiver gets. The event name comes first so
 // the payload reads the same way in every log.
 func webhookBody(req webhookRequest, now time.Time) ([]byte, error) {
+	return webhookBodyForHost(req, now, "")
+}
+
+func webhookBodyForHost(req webhookRequest, now time.Time, targetHost string) ([]byte, error) {
+	slack := isSlackWebhookHost(targetHost)
 	switch req.Event {
 	case eventTest:
+		if slack {
+			return json.Marshal(struct {
+				Event     string `json:"event"`
+				Service   string `json:"service"`
+				Timestamp int64  `json:"timestamp"`
+				Text      string `json:"text"`
+			}{eventTest, "droidpod", now.Unix(), "[DroidPod] Webhook test succeeded."})
+		}
 		return json.Marshal(struct {
 			Event     string `json:"event"`
 			Service   string `json:"service"`
@@ -342,12 +400,30 @@ func webhookBody(req webhookRequest, now time.Time) ([]byte, error) {
 		if req.Notification == nil {
 			return nil, errors.New("notification is required for a notification event")
 		}
+		if slack {
+			return json.Marshal(struct {
+				Event string `json:"event"`
+				Text  string `json:"text"`
+				webhookNotification
+			}{eventNotification, formatSlackNotificationText(req.Notification), *req.Notification})
+		}
 		return json.Marshal(struct {
 			Event string `json:"event"`
 			webhookNotification
 		}{eventNotification, *req.Notification})
+	case eventHealth:
+		if req.Health == nil || strings.TrimSpace(req.Health.Kind) == "" || strings.TrimSpace(req.Health.Message) == "" {
+			return nil, errors.New("health.kind and health.message are required for a health event")
+		}
+		return json.Marshal(struct {
+			Event     string        `json:"event"`
+			Service   string        `json:"service"`
+			Timestamp int64         `json:"timestamp"`
+			Text      string        `json:"text"`
+			Health    webhookHealth `json:"health"`
+		}{eventHealth, "droidpod", now.Unix(), formatHealthText(req.Health), *req.Health})
 	}
-	return nil, errors.New("event must be \"notification\" or \"test\"")
+	return nil, errors.New("event must be \"notification\", \"health\", or \"test\"")
 }
 
 // webhookErrText describes a failed delivery without the URL: a webhook URL
@@ -499,7 +575,7 @@ func (a *App) handleControlWebhook(w http.ResponseWriter, r *http.Request) {
 		writeControlJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
 		return
 	}
-	body, err := webhookBody(req, a.webhooks.now())
+	body, err := webhookBodyForHost(req, a.webhooks.now(), u.Hostname())
 	if err != nil {
 		writeControlJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
 		return

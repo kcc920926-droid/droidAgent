@@ -2,6 +2,8 @@ package me.hyunseob.droidpod;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.SystemClock;
 import android.util.Log;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -18,6 +20,12 @@ final class Webhooks {
 
     private static final int WEBHOOK_MAX_TEXT = 4000;
     private static final int WEBHOOK_MAX_TITLE = 300;
+    private static final HealthRules.CooldownTracker healthCooldown =
+            new HealthRules.CooldownTracker(HealthRules.DEFAULT_COOLDOWN_MS);
+
+    static void resetHealthCooldownForTest() {
+        healthCooldown.reset();
+    }
 
     /**
      * Hands webhook deliveries to tsfunnel one at a time. The queue is short
@@ -115,6 +123,73 @@ final class Webhooks {
             bs.webhookLast = result;
         });
         return ok;
+    }
+
+    /**
+     * Dispatches a spare-phone health alert (no user or app content) with
+     * per-kind cooldown suppression. Works even while paused.
+     */
+    static boolean dispatchHealthAlert(Context ctx, String kind, String level, String message) {
+        if (ctx == null) return false;
+        Context app = ctx.getApplicationContext();
+        String url = Prefs.healthWebhookUrl(app);
+        if (url.isEmpty()) return false;
+        if (!healthCooldown.shouldSend(kind, SystemClock.elapsedRealtime())) return false;
+        String device = deviceLabel(app);
+
+        webhookPool.execute(() -> {
+            try {
+                JSONObject health = new JSONObject();
+                health.put("kind", kind);
+                health.put("level", level);
+                health.put("message", clip(message, 600));
+                health.put("device", device);
+                JSONObject req = new JSONObject();
+                req.put("url", url);
+                req.put("event", "health");
+                req.put("health", health);
+                ControlClient.controlCall("POST", "/control/webhook", req, 4000);
+            } catch (Exception e) {
+                Log.w(TAG, "health webhook handoff failed: " + e.getClass().getSimpleName());
+            }
+        });
+        return true;
+    }
+
+    static boolean sendTestHealthWebhook(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        boolean ok = false;
+        String line;
+        try {
+            JSONObject health = new JSONObject();
+            health.put("kind", "test");
+            health.put("level", "info");
+            health.put("message", "Health webhook test from DroidPod.");
+            health.put("device", deviceLabel(app));
+            JSONObject req = new JSONObject();
+            req.put("url", Prefs.healthWebhookUrl(app));
+            req.put("event", "health");
+            req.put("health", health);
+            req.put("wait", true);
+            JSONObject res = ControlClient.controlCall("POST", "/control/webhook", req, 12000);
+            ok = res.optBoolean("ok", false);
+            line = describeDelivery(app, "test", ok, res.optInt("status", 0), res.optString("error", ""), 0);
+        } catch (Exception e) {
+            line = app.getString(R.string.webhook_test_server_starting);
+        }
+        boolean accepted = ok;
+        String result = line;
+        BridgeState.update(bs -> {
+            bs.healthWebhookLastOk = accepted;
+            bs.healthWebhookLast = result;
+        });
+        return ok;
+    }
+
+    private static String deviceLabel(Context app) {
+        String host = app.getSharedPreferences(Prefs.PREFS, Context.MODE_PRIVATE)
+                .getString(Prefs.KEY_HOSTNAME, Prefs.DEFAULT_HOSTNAME);
+        return (Build.MODEL == null || Build.MODEL.isEmpty()) ? host : host + " (" + Build.MODEL + ")";
     }
 
     static String describeDelivery(Context ctx, String event, boolean ok, int status, String error, long atSeconds) {

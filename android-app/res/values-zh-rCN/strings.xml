@@ -685,4 +685,12 @@
     <string name="url_filter_summary_blocklist">黑名单 · 已阻止 %1$d 个域名</string>
     <string name="url_filter_summary_allowlist">白名单 · 已允许 %1$d 个域名</string>
     <string name="toast_url_filter_saved">URL 域名过滤已保存。</string>
+    <string name="settings_health_webhook_title">状态告警 Webhook</string>
+    <string name="settings_health_webhook_desc">在无障碍断开、Tailscale 离线、低电量、过热或进程崩溃时发送告警。兼容 Slack Incoming Webhooks，暂停期间也会发送。</string>
+    <string name="settings_health_webhook_url_hint">https://hooks.slack.com/services/…</string>
+    <string name="settings_health_webhook_off">状态告警已关闭。</string>
+    <string name="settings_health_webhook_active">已启用，等待状态事件。</string>
+    <string name="settings_health_webhook_testing">正在发送状态测试…</string>
+    <string name="toast_health_webhook_saved">状态告警 Webhook 已保存。</string>
+    <string name="toast_health_webhook_off">状态告警 Webhook 已关闭。</string>
 </resources>

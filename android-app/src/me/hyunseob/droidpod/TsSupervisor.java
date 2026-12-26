@@ -106,6 +106,9 @@ final class TsSupervisor {
                     else env.remove("DROIDPOD_TAKE_BLOCKED");
                     env.put("HOME", svc.getFilesDir().getAbsolutePath());
                     env.put("TMPDIR", svc.getCacheDir().getAbsolutePath());
+                    // Bound Go heap growth on spare phones (e.g. Galaxy S10 / One UI LMK).
+                    env.put("GOMEMLIMIT", "192MiB");
+                    env.put("GOGC", "50");
                     NetworkSnapshot netSnap = snapshotActiveNetwork(svc);
                     if (!netSnap.ifaces.isEmpty()) env.put("ANDROID_IFACES", netSnap.ifaces);
                     else env.remove("ANDROID_IFACES");
@@ -182,6 +185,10 @@ final class TsSupervisor {
                     });
                     if (abortForReset || Prefs.isPendingTsReset(svc)) {
                         continue;
+                    }
+                    if (svc.running && code != 0) {
+                        Webhooks.dispatchHealthAlert(svc, "child_exit", "error",
+                                "tsfunnel exited unexpectedly (code " + code + ") and is restarting.");
                     }
                     svc.updateStatus(svc.getString(R.string.status_ts_stopped, code));
                 } catch (Exception e) {

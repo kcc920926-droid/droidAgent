@@ -296,6 +296,7 @@ public class BridgeService extends Service {
         // background so alerts surface even when the user hasn't opened the app.
         monitorScheduler.scheduleWithFixedDelay(() -> {
             if (!running) return;
+            checkBatteryAndThermal(getApplicationContext());
             ControlClient.syncControl(getApplicationContext());
             Updater.checkIfDue(getApplicationContext());
         }, 1, 5, TimeUnit.MINUTES);
@@ -320,12 +321,16 @@ public class BridgeService extends Service {
                     }
                     refreshPowerAndDataState(context);
                     refreshAlertNotification(context);
+                    if (Intent.ACTION_BATTERY_LOW.equals(action)) {
+                        checkBatteryAndThermal(context);
+                    }
                 }
             };
             IntentFilter filter = new IntentFilter();
             filter.addAction(Intent.ACTION_SCREEN_OFF);
             filter.addAction(Intent.ACTION_SCREEN_ON);
             filter.addAction(Intent.ACTION_USER_PRESENT);
+            filter.addAction(Intent.ACTION_BATTERY_LOW);
             filter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
             filter.addAction(ConnectivityManager.ACTION_RESTRICT_BACKGROUND_CHANGED);
             if (Build.VERSION.SDK_INT >= 33) {
@@ -371,13 +376,37 @@ public class BridgeService extends Service {
             if (why != null && why.startsWith("REQUEST_INSTALL_PACKAGES")) return;
             if (reason == ApplicationExitInfo.REASON_LOW_MEMORY) {
                 BridgeState.update(bs -> bs.recentBackgroundKillNotice = BridgeState.BG_KILL_LOW_MEMORY);
+                Webhooks.dispatchHealthAlert(this, "bg_kill", "warn", BridgeState.BG_KILL_LOW_MEMORY);
             } else if (reason == ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE
                     || reason == ApplicationExitInfo.REASON_FREEZER
                     || reason == ApplicationExitInfo.REASON_OTHER) {
                 BridgeState.update(bs -> bs.recentBackgroundKillNotice = BridgeState.BG_KILL_GENERIC);
+                Webhooks.dispatchHealthAlert(this, "bg_kill", "warn", BridgeState.BG_KILL_GENERIC);
             }
         } catch (Exception e) {
             Log.w(TAG, "checkRecentBackgroundKill failed: " + e.getClass().getSimpleName());
+        }
+    }
+
+    static void checkBatteryAndThermal(Context ctx) {
+        if (ctx == null) return;
+        try {
+            Intent status = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (status == null) return;
+            int level = status.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+            int scale = status.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+            int plugged = status.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0);
+            int temp = status.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0);
+            if (HealthRules.isLowBattery(level, scale, plugged != 0)) {
+                int pct = HealthRules.batteryPercent(level, scale);
+                Webhooks.dispatchHealthAlert(ctx, "battery_low", "warn",
+                        "Battery low (" + pct + "%, unplugged).");
+            }
+            if (HealthRules.isOverheating(temp)) {
+                Webhooks.dispatchHealthAlert(ctx, "battery_overheat", "error",
+                        "Battery temperature high (" + HealthRules.formatBatteryTemp(temp) + "). Check charger/thermals.");
+            }
+        } catch (Exception ignored) {
         }
     }
 
@@ -539,6 +568,11 @@ public class BridgeService extends Service {
         BridgeState.update(bs -> out[0] = TsEvents.apply(bs, event, tailnetOnly, elapsedNow, strings));
         if (out[0].status != null) updateStatus(out[0].status);
         Diagnostics.event(this, event);
+        if (event.startsWith("TS_OFFLINE=")) {
+            String reason = event.substring("TS_OFFLINE=".length()).trim();
+            Webhooks.dispatchHealthAlert(this, "ts_offline", "error",
+                    "Tailscale went offline (" + (reason.isEmpty() ? "unknown" : reason) + ").");
+        }
         if (out[0].refreshAlert) refreshAlertNotification(this);
     }
 

@@ -38,6 +38,7 @@ javac -encoding UTF-8 --release 17 -Xlint:-options -d "$OUT" \
   "$PKG/DomainRules.java" \
   "$PKG/FileRules.java" \
   "$PKG/GuardText.java" \
+  "$PKG/HealthRules.java" \
   "$PKG/ListMerge.java" \
   "$PKG/LocalLink.java" \
   "$PKG/MainUi.java" \

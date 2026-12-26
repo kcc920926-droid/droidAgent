@@ -11,6 +11,7 @@ public final class Tests {
         DomainRulesTest.run();
         SetupExtrasTest.run();
         GuardTextTest.run();
+        HealthRulesTest.run();
         SensitiveAppsTest.run();
         OperationLogTest.run();
         BridgeStateTest.run();

@@ -48,6 +48,8 @@ final class Prefs {
     public static final String KEY_WEBHOOK_SECRET = "webhook_secret";
     /** Optional comma-separated package filter; empty pushes every app the guard allows. */
     public static final String KEY_WEBHOOK_PACKAGES = "webhook_packages";
+    /** Optional webhook URL for spare-phone health alerts (Slack Incoming Webhook compatible). */
+    public static final String KEY_HEALTH_WEBHOOK_URL = "health_webhook_url";
     public static final String DEFAULT_HOSTNAME = "droidpod";
     /** Set by MainActivity once the initial 5-step setup has completed at least once. */
     public static final String KEY_SETUP_COMPLETED = "setup_completed_once";
@@ -329,18 +331,24 @@ final class Prefs {
         return webhookPref(ctx, KEY_WEBHOOK_PACKAGES);
     }
 
+    public static String healthWebhookUrl(Context ctx) {
+        return webhookPref(ctx, KEY_HEALTH_WEBHOOK_URL);
+    }
+
     /** Every read refreshes the redaction list, so it is in place before a value can reach the screen. */
     private static String webhookPref(Context ctx, String key) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        rememberWebhookForRedaction(sp.getString(KEY_WEBHOOK_URL, ""), sp.getString(KEY_WEBHOOK_SECRET, ""));
+        rememberWebhookForRedaction(sp.getString(KEY_WEBHOOK_URL, ""), sp.getString(KEY_WEBHOOK_SECRET, ""),
+                sp.getString(KEY_HEALTH_WEBHOOK_URL, ""));
         return sp.getString(key, "");
     }
 
-    private static void rememberWebhookForRedaction(String url, String secret) {
+    private static void rememberWebhookForRedaction(String url, String secret, String healthUrl) {
         List<String> out = new ArrayList<>();
         // Anything shorter would blank ordinary words out of the tree.
         if (url.length() >= 4) out.add(url);
         if (secret.length() >= 4) out.add(secret);
+        if (healthUrl.length() >= 4) out.add(healthUrl);
         webhookRedactions = out.toArray(new String[0]);
     }
 
@@ -358,8 +366,9 @@ final class Prefs {
             if (filter.length() > 0) filter.append(", ");
             filter.append(pkg);
         }
-        rememberWebhookForRedaction(url, secret);
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        rememberWebhookForRedaction(url, secret, sp.getString(KEY_HEALTH_WEBHOOK_URL, ""));
+        sp.edit()
                 .putString(KEY_WEBHOOK_URL, url)
                 .putString(KEY_WEBHOOK_SECRET, secret)
                 .putString(KEY_WEBHOOK_PACKAGES, filter.toString())
@@ -371,6 +380,17 @@ final class Prefs {
         // Never the URL or the secret: logcat is readable over adb.
         Log.i(TAG, "webhook " + (url.isEmpty() ? "off" : "saved") + " signed=" + !secret.isEmpty()
                 + " filtered=" + (filter.length() > 0));
+    }
+
+    public static void saveHealthWebhook(Context ctx, String url) {
+        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        rememberWebhookForRedaction(sp.getString(KEY_WEBHOOK_URL, ""), sp.getString(KEY_WEBHOOK_SECRET, ""), url);
+        sp.edit().putString(KEY_HEALTH_WEBHOOK_URL, url).commit();
+        BridgeState.update(bs -> {
+            bs.healthWebhookLast = "";
+            bs.healthWebhookLastOk = true;
+        });
+        Log.i(TAG, "health_webhook " + (url.isEmpty() ? "off" : "saved"));
     }
 
     private Prefs() {

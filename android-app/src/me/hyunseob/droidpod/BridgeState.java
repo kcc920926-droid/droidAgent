@@ -140,6 +140,8 @@ final class BridgeState {
     /** The last webhook delivery in words, for the app's status line; empty before the first one. */
     final String webhookLast;
     final boolean webhookLastOk;
+    final String healthWebhookLast;
+    final boolean healthWebhookLastOk;
     /** Legacy (SDK<30) MediaProjection screenshot consent is granted and usable. */
     final boolean legacyScreenshotReady;
     /** Legacy consent dialog is showing; remote tree/input is refused meanwhile. */
@@ -202,6 +204,8 @@ final class BridgeState {
         pairingFailures = e.pairingFailures;
         webhookLast = e.webhookLast;
         webhookLastOk = e.webhookLastOk;
+        healthWebhookLast = e.healthWebhookLast;
+        healthWebhookLastOk = e.healthWebhookLastOk;
         legacyScreenshotReady = e.legacyScreenshotReady;
         legacyConsentPending = e.legacyConsentPending;
         savedScripts = e.savedScripts;
@@ -255,6 +259,8 @@ final class BridgeState {
         int pairingFailures = 0;
         String webhookLast = "";
         boolean webhookLastOk = true;
+        String healthWebhookLast = "";
+        boolean healthWebhookLastOk = true;
         boolean legacyScreenshotReady = false;
         boolean legacyConsentPending = false;
         List<SavedScript> savedScripts = Collections.<SavedScript>emptyList();
@@ -309,6 +315,8 @@ final class BridgeState {
             pairingFailures = s.pairingFailures;
             webhookLast = s.webhookLast;
             webhookLastOk = s.webhookLastOk;
+            healthWebhookLast = s.healthWebhookLast;
+            healthWebhookLastOk = s.healthWebhookLastOk;
             legacyScreenshotReady = s.legacyScreenshotReady;
             legacyConsentPending = s.legacyConsentPending;
             savedScripts = s.savedScripts;

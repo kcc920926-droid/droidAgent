@@ -219,6 +219,10 @@ public class MainActivity extends Activity {
     private Button webhookTestButton;
     private TextView webhookStatus;
     private boolean webhookTesting;
+    private EditText healthWebhookUrlInput;
+    private Button healthWebhookTestButton;
+    private TextView healthWebhookStatus;
+    private boolean healthWebhookTesting;
     private TextView checksSummaryText;
     private LinearLayout checksListBox;
     private View settingsRestrictedBox;
@@ -925,6 +929,24 @@ public class MainActivity extends Activity {
         webhookStatus = text("", 12, TEXT_DIM, false);
         webhookStatus.setLineSpacing(dp(2), 1f);
         hookCard.addView(webhookStatus, topMargin(10));
+
+        addDivider(hookCard, 14);
+        hookCard.addView(text(getString(R.string.settings_health_webhook_title), 14, TEXT, true), topMargin(14));
+        TextView healthHookDesc = text(getString(R.string.settings_health_webhook_desc), 12, TEXT_DIM, false);
+        healthHookDesc.setLineSpacing(dp(2), 1f);
+        hookCard.addView(healthHookDesc, topMargin(4));
+        healthWebhookUrlInput = field(Prefs.healthWebhookUrl(this), getString(R.string.settings_health_webhook_url_hint),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                        | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        hookCard.addView(healthWebhookUrlInput, fieldParams());
+        Button saveHealthHook = button(getString(R.string.action_save), false);
+        saveHealthHook.setOnClickListener(v -> saveHealthWebhook(true));
+        healthWebhookTestButton = button(getString(R.string.action_send_test), false);
+        healthWebhookTestButton.setOnClickListener(v -> sendTestHealthWebhook());
+        hookCard.addView(buttonRow(saveHealthHook, healthWebhookTestButton), topMargin(12));
+        healthWebhookStatus = text("", 12, TEXT_DIM, false);
+        healthWebhookStatus.setLineSpacing(dp(2), 1f);
+        hookCard.addView(healthWebhookStatus, topMargin(8));
         container.addView(hookCard, topMargin(14));
 
         container.addView(buildBrowserCard(), topMargin(14));
@@ -1224,6 +1246,29 @@ public class MainActivity extends Activity {
         webhookBadge.setTextColor(textOf(ui.webhookBadgeTone));
         setText(webhookStatus, ui.webhookLine);
         webhookStatus.setTextColor(textOf(ui.webhookLineTone));
+        if (healthWebhookStatus != null) {
+            String hUrl = Prefs.healthWebhookUrl(this);
+            String hLine;
+            int hColor;
+            if (healthWebhookTesting) {
+                hLine = getString(R.string.settings_health_webhook_testing);
+                hColor = TEXT_DIM;
+            } else if (!ui.st.healthWebhookLast.isEmpty()) {
+                hLine = ui.st.healthWebhookLast;
+                hColor = ui.st.healthWebhookLastOk ? GREEN_TEXT : AMBER_TEXT;
+            } else if (hUrl.isEmpty()) {
+                hLine = getString(R.string.settings_health_webhook_off);
+                hColor = TEXT_DIM;
+            } else {
+                hLine = getString(R.string.settings_health_webhook_active);
+                hColor = TEXT_DIM;
+            }
+            setText(healthWebhookStatus, hLine);
+            healthWebhookStatus.setTextColor(hColor);
+        }
+        if (healthWebhookTestButton != null) {
+            setEnabled(healthWebhookTestButton, !healthWebhookTesting);
+        }
         setEnabled(webhookTestButton, ui.webhookTestEnabled);
 
         setEnabled(browserShow, ui.browserOn);
@@ -2748,6 +2793,40 @@ public class MainActivity extends Activity {
                 updateUi();
             });
         }, "droidpod-webhook-test").start();
+    }
+
+    private boolean saveHealthWebhook(boolean announce) {
+        String url = healthWebhookUrlInput.getText().toString().trim();
+        if (!url.isEmpty() && !Prefs.looksLikeWebhookUrl(url)) {
+            Toast.makeText(this, R.string.toast_webhook_url_invalid, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        Prefs.saveHealthWebhook(this, url);
+        healthWebhookUrlInput.setText(url);
+        healthWebhookUrlInput.clearFocus();
+        if (announce) {
+            Toast.makeText(this, url.isEmpty() ? R.string.toast_health_webhook_off : R.string.toast_health_webhook_saved,
+                    Toast.LENGTH_SHORT).show();
+        }
+        updateUi();
+        return true;
+    }
+
+    private void sendTestHealthWebhook() {
+        if (healthWebhookTesting || !saveHealthWebhook(false)) return;
+        if (Prefs.healthWebhookUrl(this).isEmpty()) {
+            Toast.makeText(this, R.string.toast_webhook_add_url_first, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        healthWebhookTesting = true;
+        updateUi();
+        new Thread(() -> {
+            Webhooks.sendTestHealthWebhook(this);
+            runOnUiThread(() -> {
+                healthWebhookTesting = false;
+                updateUi();
+            });
+        }, "droidpod-health-webhook-test").start();
     }
 
     private void bindPrompt(Button button, String prompt) {

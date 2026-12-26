@@ -698,4 +698,12 @@
     <string name="url_filter_summary_blocklist">Blocklist · %1$d domains blocked</string>
     <string name="url_filter_summary_allowlist">Allowlist · %1$d domains allowed</string>
     <string name="toast_url_filter_saved">URL domain filter saved.</string>
+    <string name="settings_health_webhook_title">Health alerts webhook</string>
+    <string name="settings_health_webhook_desc">Alerts for accessibility disconnect, Tailscale offline, low battery, overheating, or crashes. Works with Slack Incoming Webhooks even while paused.</string>
+    <string name="settings_health_webhook_url_hint">https://hooks.slack.com/services/…</string>
+    <string name="settings_health_webhook_off">Health alerts are off.</string>
+    <string name="settings_health_webhook_active">Active. Waiting for health events.</string>
+    <string name="settings_health_webhook_testing">Sending health test…</string>
+    <string name="toast_health_webhook_saved">Health alerts webhook saved.</string>
+    <string name="toast_health_webhook_off">Health alerts webhook turned off.</string>
 </resources>

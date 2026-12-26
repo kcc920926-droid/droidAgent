@@ -684,4 +684,12 @@
     <string name="url_filter_summary_blocklist">차단 목록 · %1$d개 차단</string>
     <string name="url_filter_summary_allowlist">허용 목록 · %1$d개 허용</string>
     <string name="toast_url_filter_saved">URL 도메인 필터가 저장되었습니다.</string>
+    <string name="settings_health_webhook_title">상태 알림 웹훅</string>
+    <string name="settings_health_webhook_desc">접근성 끊김, Tailscale 오프라인, 배터리 부족, 과열, 프로세스 비정상 종료 시 알림을 보냅니다. Slack Incoming Webhook과 호환되며 일시정지 중에도 발송됩니다.</string>
+    <string name="settings_health_webhook_url_hint">https://hooks.slack.com/services/…</string>
+    <string name="settings_health_webhook_off">상태 알림이 꺼져 있습니다.</string>
+    <string name="settings_health_webhook_active">활성. 상태 이벤트 대기 중.</string>
+    <string name="settings_health_webhook_testing">상태 알림 테스트 전송 중…</string>
+    <string name="toast_health_webhook_saved">상태 알림 웹훅이 저장되었습니다.</string>
+    <string name="toast_health_webhook_off">상태 알림 웹훅을 껐습니다.</string>
 </resources>

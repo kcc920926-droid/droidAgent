@@ -105,6 +105,8 @@ final class AccessibilityMonitor {
         // An unreadable setting is neither permission to prompt nor evidence of a switch-off.
         if (Boolean.TRUE.equals(enabled) && post()) {
             posted = true;
+            Webhooks.dispatchHealthAlert(ctx, "accessibility_unbound", "error",
+                    "Android disconnected DroidPod AccessibilityService. Re-enable it on the phone.");
         } else if (retriesLeft > 0) {
             retriesLeft--;
             pending = handler.postDelayed(check, RETRY_MS);

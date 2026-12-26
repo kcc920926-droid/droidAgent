@@ -693,4 +693,12 @@
     <string name="url_filter_summary_blocklist">Lista negra · %1$d dominios bloqueados</string>
     <string name="url_filter_summary_allowlist">Lista blanca · %1$d dominios permitidos</string>
     <string name="toast_url_filter_saved">Filtro de dominios guardado.</string>
+    <string name="settings_health_webhook_title">Webhook de estado</string>
+    <string name="settings_health_webhook_desc">Alertas por desconexión de accesibilidad, Tailscale sin conexión, batería baja, sobrecalentamiento o fallos. Compatible con Slack Incoming Webhooks incluso en pausa.</string>
+    <string name="settings_health_webhook_url_hint">https://hooks.slack.com/services/…</string>
+    <string name="settings_health_webhook_off">Las alertas de estado están desactivadas.</string>
+    <string name="settings_health_webhook_active">Activo. Esperando eventos de estado.</string>
+    <string name="settings_health_webhook_testing">Enviando prueba de estado…</string>
+    <string name="toast_health_webhook_saved">Webhook de estado guardado.</string>
+    <string name="toast_health_webhook_off">Webhook de estado desactivado.</string>
 </resources>
