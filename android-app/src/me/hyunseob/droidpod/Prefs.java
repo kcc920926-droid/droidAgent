@@ -29,6 +29,12 @@ final class Prefs {
     public static final String KEY_SENSITIVE_GUARD = "sensitive_guard";
     /** The owner's protected apps, as {@link SensitiveApps#of} reads them. */
     static final String KEY_GUARD_APPS = "guard_apps";
+    /** {@code blocklist} (default) or {@code allowlist}. */
+    static final String KEY_GUARD_MODE = "guard_mode";
+    /** URL domain filter mode for open_url: {@code blocklist} (default) or {@code allowlist}. */
+    static final String KEY_URL_MODE = "url_mode";
+    /** Comma/whitespace-separated domain rules for open_url (exact or *.wildcard). */
+    static final String KEY_URL_DOMAINS = "url_domains";
     /** On-screen edge glow, status label and agent cursor while an agent controls the phone, on by default. */
     public static final String KEY_SHOW_OVERLAY = "show_overlay";
     private static final String KEY_KEEP_SCREEN_ON = "keep_screen_on";
@@ -214,13 +220,52 @@ final class Prefs {
         Log.i(TAG, "sensitive_guard=" + enabled);
     }
 
+    static boolean guardAllowlistMode(Context ctx) {
+        return DomainRules.MODE_ALLOWLIST.equals(
+                ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_GUARD_MODE, DomainRules.MODE_BLOCKLIST));
+    }
+
+    static void setGuardAllowlistMode(Context ctx, boolean allowlist) {
+        String mode = allowlist ? DomainRules.MODE_ALLOWLIST : DomainRules.MODE_BLOCKLIST;
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_GUARD_MODE, mode).commit();
+        NotificationBridgeService.protectedAppsChanged(ctx);
+        BrowserDisplay.guardChanged();
+        PhoneAccessibilityService.clearScreenshotsNow();
+        Log.i(TAG, "guard_mode=" + mode);
+    }
+
+    static String urlFilterMode(Context ctx) {
+        String mode = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_URL_MODE, DomainRules.MODE_BLOCKLIST);
+        return DomainRules.MODE_ALLOWLIST.equals(mode) ? DomainRules.MODE_ALLOWLIST : DomainRules.MODE_BLOCKLIST;
+    }
+
+    static String urlFilterDomains(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_URL_DOMAINS, "");
+    }
+
+    static void saveUrlFilter(Context ctx, String mode, String domains) {
+        String normalizedMode = DomainRules.MODE_ALLOWLIST.equals(mode)
+                ? DomainRules.MODE_ALLOWLIST : DomainRules.MODE_BLOCKLIST;
+        String cleaned = String.join(", ", DomainRules.parse(domains));
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_URL_MODE, normalizedMode)
+                .putString(KEY_URL_DOMAINS, cleaned)
+                .commit();
+        Log.i(TAG, "url_filter mode=" + normalizedMode + " count=" + DomainRules.parse(cleaned).size());
+    }
+
     /**
      * The protected apps: only the owner's saved rules. Read for
      * every check and never kept by a caller for longer than one pass, so a
      * change counts at once and a fresh process cannot check without it.
      */
     static SensitiveApps sensitiveApps(Context ctx) {
-        return SensitiveApps.of(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_GUARD_APPS, ""));
+        String saved = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_GUARD_APPS, "");
+        if (!guardAllowlistMode(ctx)) {
+            return SensitiveApps.of(saved);
+        }
+        return SensitiveApps.ofMode(saved, true, GuardAppList.systemExemptPackages(ctx));
     }
 
     /** Saves the list and brings what was worked out from the old one up to date. Only the app's own screen calls this. */

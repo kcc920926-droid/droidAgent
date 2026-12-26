@@ -7,6 +7,7 @@ final class SensitiveAppsTest {
         matching();
         saved();
         changes();
+        allowlistMode();
     }
 
     private static void emptyList() {
@@ -82,5 +83,20 @@ final class SensitiveAppsTest {
         Check.that(SensitiveApps.entryCovers("com.a", "com.a"), "a package name covers itself");
         Check.that(!SensitiveApps.entryCovers("com.a", "com.a.b"), "and nothing below it");
         Check.that(!SensitiveApps.entryCovers(".*", "com.a"), "a bare star covers nothing");
+    }
+
+    private static void allowlistMode() {
+        java.util.List<String> exempt = java.util.Arrays.asList(
+                "com.android.systemui", "com.sec.android.app.launcher", "me.hyunseob.droidpod");
+        SensitiveApps list = SensitiveApps.ofMode("com.android.calculator2, com.example.*", true, exempt);
+        Check.that(list.allowlistMode, "allowlist flag set");
+        Check.that(!list.covers("com.android.calculator2"), "listed app allowed");
+        Check.that(!list.covers("com.example.tool"), "listed prefix allowed");
+        Check.that(list.covers("com.kakao.talk"), "unlisted app blocked");
+        Check.that(!list.covers("com.android.systemui"), "system UI exempt");
+        Check.that(!list.covers("com.sec.android.app.launcher"), "launcher exempt");
+        Check.that(list.covers("me.hyunseob.droidpod"), "DroidPod itself never exempt");
+        Check.that(SensitiveApps.matchesAny(java.util.Arrays.asList("com.a.*"), "com.a.b"), "matchesAny prefix");
+        Check.that(!SensitiveApps.matchesAny(java.util.Arrays.asList("com.a"), "com.a.b"), "matchesAny exact");
     }
 }

@@ -673,7 +673,9 @@ public class PhoneAccessibilityService extends AccessibilityService {
         java.util.Iterator<String> it = p.keys();
         while (it.hasNext()) {
             String k = it.next();
-            if (RpcDispatcher.PARAM_CALLER_ID.equals(k)) continue;
+            if (RpcDispatcher.PARAM_CALLER_ID.equals(k)
+                    || RpcDispatcher.PARAM_CLIENT_ALLOWED_APPS.equals(k)
+                    || RpcDispatcher.PARAM_CLIENT_BLOCKED_APPS.equals(k)) continue;
             if (allowed.contains(k)) {
                 validateOption(p, k, input, context);
                 continue;

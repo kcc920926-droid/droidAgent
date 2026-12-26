@@ -8,6 +8,7 @@ public final class Tests {
     public static void main(String[] args) throws Exception {
         LocalLinkTest.run();
         SafeUrlsTest.run();
+        DomainRulesTest.run();
         SetupExtrasTest.run();
         GuardTextTest.run();
         SensitiveAppsTest.run();

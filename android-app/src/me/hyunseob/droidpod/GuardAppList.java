@@ -121,6 +121,13 @@ final class GuardAppList {
         return out;
     }
 
+    static Set<String> systemExemptPackages(Context ctx) {
+        Map<String, String> all = everywhere(ctx);
+        Set<String> out = new LinkedHashSet<>(all.keySet());
+        out.remove(BridgeService.PACKAGE);
+        return out;
+    }
+
     /** Asks again which home app and keyboard are in use; the keyboard can be changed while the list is open. */
     void refresh(Context ctx) {
         everywhere = everywhere(ctx);

@@ -478,6 +478,15 @@ public class BridgeService extends Service {
                     String callerName = req.optString("caller_name", "");
                     // Set here on every request, so a client cannot name another one in its arguments.
                     params.put(RpcDispatcher.PARAM_CALLER_ID, req.optString("caller_id", ""));
+                    // Always strip client-policy arrays from arguments before reading them from the sealed envelope.
+                    params.remove(RpcDispatcher.PARAM_CLIENT_ALLOWED_APPS);
+                    params.remove(RpcDispatcher.PARAM_CLIENT_BLOCKED_APPS);
+                    if (req.has("client_allowed_apps") && !req.isNull("client_allowed_apps")) {
+                        params.put(RpcDispatcher.PARAM_CLIENT_ALLOWED_APPS, req.optJSONArray("client_allowed_apps"));
+                    }
+                    if (req.has("client_blocked_apps") && !req.isNull("client_blocked_apps")) {
+                        params.put(RpcDispatcher.PARAM_CLIENT_BLOCKED_APPS, req.optJSONArray("client_blocked_apps"));
+                    }
                     if (action.startsWith("browser_")) params.put("_auth_gen", req.getLong("auth_gen"));
                     long leaseTtlMs = Math.max(0L, req.optLong("lease_ttl_ms", 0L));
                     // Reject an old script even before the control sync reaches Go.

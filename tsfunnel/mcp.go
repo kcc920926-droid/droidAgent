@@ -307,6 +307,9 @@ func (a *App) handleRPC(ctx context.Context, msg map[string]any) (answer map[str
 		if err := validateToolArgsErr(name, args); err != nil {
 			return errorResult(id, true, err)
 		}
+		if ok, reason := a.checkToolPolicy(caller.ClientID, name, args); !ok {
+			return refused(id, "permission_denied", reason)
+		}
 		switch name {
 		case "help":
 			return helpResult(id, optString(args, "topic"))

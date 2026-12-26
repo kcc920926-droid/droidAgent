@@ -35,6 +35,7 @@ javac -encoding UTF-8 --release 17 -Xlint:-options -d "$OUT" \
   "$PKG/BrowserAddress.java" \
   "$PKG/BrowserViewport.java" \
   "$PKG/BridgeState.java" \
+  "$PKG/DomainRules.java" \
   "$PKG/FileRules.java" \
   "$PKG/GuardText.java" \
   "$PKG/ListMerge.java" \

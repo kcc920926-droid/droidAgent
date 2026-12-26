@@ -45,9 +45,10 @@ type OAuthClient struct {
 	ClientName              string   `json:"client_name"`
 	RedirectURIs            []string `json:"redirect_uris"`
 	GrantTypes              []string `json:"grant_types"`
-	ResponseTypes           []string `json:"response_types"`
-	TokenEndpointAuthMethod string   `json:"token_endpoint_auth_method"`
-	CreatedAt               int64    `json:"created_at"`
+	ResponseTypes           []string      `json:"response_types"`
+	TokenEndpointAuthMethod string        `json:"token_endpoint_auth_method"`
+	CreatedAt               int64         `json:"created_at"`
+	Policy                  *ClientPolicy `json:"policy,omitempty"`
 }
 
 // TokenRecord is one access token and the refresh token issued with it.

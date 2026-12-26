@@ -27,19 +27,41 @@ final class SensitiveApps {
 
     /** The text this was read from. */
     final String saved;
+    final boolean allowlistMode;
     /** What the owner added: package names and prefixes. */
     private final Set<String> added;
     private final List<String> addedPrefixes = new ArrayList<>();
     /** What the owner took off the list. Full names only: an exception is never wider than the app it was made for. */
     private final Set<String> allowed;
+    /** Packages exempt from allowlist blocking (system UI, home screen, keyboard). Never includes DroidPod itself. */
+    private final Set<String> systemExempt;
 
     private SensitiveApps(String saved, Set<String> added, Set<String> allowed) {
+        this(saved, false, added, allowed, new LinkedHashSet<>());
+    }
+
+    private SensitiveApps(String saved, boolean allowlistMode, Set<String> added, Set<String> allowed,
+            Set<String> systemExempt) {
         this.saved = saved;
+        this.allowlistMode = allowlistMode;
         this.added = added;
         this.allowed = allowed;
+        this.systemExempt = systemExempt;
         for (String entry : added) {
             if (isPrefix(entry)) addedPrefixes.add(entry);
         }
+    }
+
+    static SensitiveApps ofMode(String saved, boolean allowlistMode, Collection<String> systemExempt) {
+        if (!allowlistMode) return of(saved);
+        SensitiveApps parsed = parse(saved, null);
+        Set<String> exempt = new LinkedHashSet<>();
+        if (systemExempt != null) {
+            for (String pkg : systemExempt) {
+                if (pkg != null && !pkg.isEmpty() && !"me.hyunseob.droidpod".equals(pkg)) exempt.add(pkg);
+            }
+        }
+        return new SensitiveApps(saved, true, parsed.added, parsed.allowed, exempt);
     }
 
     /**
@@ -102,9 +124,18 @@ final class SensitiveApps {
         return false;
     }
 
-    /** Whether pkg is protected. An app the owner added by name stays protected whatever else is saved. */
+    static boolean matchesAny(Collection<String> entries, String pkg) {
+        if (entries == null || entries.isEmpty() || pkg == null || pkg.isEmpty()) return false;
+        return anyCovers(entries, pkg);
+    }
+
+    /** Whether pkg is protected. In allowlist mode, everything except listed entries and systemExempt is protected. */
     boolean covers(String pkg) {
         if (pkg == null || pkg.isEmpty()) return false;
+        if (allowlistMode) {
+            if (systemExempt.contains(pkg)) return false;
+            return !(added.contains(pkg) || coveredByPrefix(pkg));
+        }
         return added.contains(pkg) || (!allowed.contains(pkg) && coveredByPrefix(pkg));
     }
 

@@ -192,6 +192,7 @@ public class MainActivity extends Activity {
     private final Set<String> revokingClientIds = new HashSet<>();
     private Switch guardSwitch;
     private TextView guardAppsText;
+    private TextView urlFilterText;
     private Switch overlaySwitch;
     private Button legacyScreenshotButton;
     private long legacyConsentGen;
@@ -733,6 +734,12 @@ public class MainActivity extends Activity {
         accessCard.addView(settingRow(getString(R.string.guard_apps_title), guardAppsText, changeGuardApps),
                 topMargin(10));
 
+        urlFilterText = text("", 12, TEXT_DIM, false);
+        TextView changeUrlFilter = inlineAction(getString(R.string.action_change), BLUE, true);
+        changeUrlFilter.setOnClickListener(v -> showUrlFilterDialog());
+        accessCard.addView(settingRow(getString(R.string.url_filter_title), urlFilterText, changeUrlFilter),
+                topMargin(10));
+
         if (LegacyScreenCapture.isLegacy()) {
             // Android 10 and older: screenshots need MediaProjection consent,
             // granted here by the user — never triggered remotely.
@@ -1190,6 +1197,7 @@ public class MainActivity extends Activity {
             guardSwitch.setChecked(ui.guardOn);
         }
         setText(guardAppsText, guardAppsSummary());
+        setText(urlFilterText, urlFilterSummary());
         if (overlaySwitch.isChecked() != ui.overlayOn) {
             overlaySwitch.setChecked(ui.overlayOn);
         }
@@ -1564,6 +1572,10 @@ public class MainActivity extends Activity {
         StringBuilder sig = new StringBuilder();
         for (BridgeState.ConnectedClient c : clients) {
             sig.append(c.clientId).append('|').append(c.clientName).append('|').append(c.createdAt)
+                    .append('|').append(c.policyProfile)
+                    .append('|').append(c.denyCapabilities.size())
+                    .append('|').append(c.allowedApps.size())
+                    .append('|').append(c.blockedApps.size())
                     .append('|').append(revokingClientIds.contains(c.clientId) ? '1' : '0').append('\n');
         }
         String nextSig = sig.toString();
@@ -1605,6 +1617,13 @@ public class MainActivity extends Activity {
 
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        TextView policyLink = inlineAction(getString(R.string.action_policy), BLUE, true);
+        policyLink.setContentDescription(getString(R.string.action_policy_client_desc, c.clientName));
+        policyLink.setOnClickListener(v -> showClientPolicyDialog(c));
+        LinearLayout.LayoutParams plp = wrap();
+        plp.leftMargin = dp(8);
+        row.addView(policyLink, plp);
+
         boolean revoking = revokingClientIds.contains(c.clientId);
         TextView revokeLink = inlineAction(getString(revoking ? R.string.action_revoking : R.string.action_revoke), RED, true);
         setEnabled(revokeLink, !revoking);
@@ -1618,8 +1637,161 @@ public class MainActivity extends Activity {
 
     private String formatClientMeta(BridgeState.ConnectedClient c) {
         String id = shortClientId(c.clientId);
-        if (c.createdAt <= 0L) return id;
-        return getString(R.string.clients_paired_meta, formatDateTime(c.createdAt * 1000L), id);
+        String base = c.createdAt <= 0L ? id
+                : getString(R.string.clients_paired_meta, formatDateTime(c.createdAt * 1000L), id);
+        if (!c.hasCustomPolicy()) return base;
+        String label = switch (c.policyProfile) {
+            case "read_only" -> getString(R.string.policy_profile_read_only);
+            case "standard" -> getString(R.string.policy_profile_standard);
+            default -> getString(R.string.policy_profile_custom);
+        };
+        return base + " · " + label;
+    }
+
+    private void showClientPolicyDialog(BridgeState.ConnectedClient c) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(8), dp(24), dp(8));
+
+        android.widget.RadioGroup profileGroup = new android.widget.RadioGroup(this);
+        android.widget.RadioButton rbFull = new android.widget.RadioButton(this);
+        rbFull.setText(R.string.policy_profile_full_desc);
+        rbFull.setTextColor(TEXT);
+        android.widget.RadioButton rbStd = new android.widget.RadioButton(this);
+        rbStd.setText(R.string.policy_profile_standard_desc);
+        rbStd.setTextColor(TEXT);
+        android.widget.RadioButton rbRead = new android.widget.RadioButton(this);
+        rbRead.setText(R.string.policy_profile_read_only_desc);
+        rbRead.setTextColor(TEXT);
+        profileGroup.addView(rbFull);
+        profileGroup.addView(rbStd);
+        profileGroup.addView(rbRead);
+        if ("read_only".equals(c.policyProfile)) rbRead.setChecked(true);
+        else if ("standard".equals(c.policyProfile)) rbStd.setChecked(true);
+        else rbFull.setChecked(true);
+        box.addView(profileGroup);
+
+        String[] capKeys = {"clipboard", "notifications_write", "notifications_read", "open_url", "files", "scripts_write"};
+        int[] capLabels = {
+                R.string.policy_deny_clipboard,
+                R.string.policy_deny_notifications_write,
+                R.string.policy_deny_notifications_read,
+                R.string.policy_deny_open_url,
+                R.string.policy_deny_files,
+                R.string.policy_deny_scripts_write,
+        };
+        android.widget.CheckBox[] capBoxes = new android.widget.CheckBox[capKeys.length];
+        TextView capsTitle = text(getString(R.string.policy_deny_title), 13, TEXT_DIM, true);
+        box.addView(capsTitle, topMargin(12));
+        for (int i = 0; i < capKeys.length; i++) {
+            android.widget.CheckBox cb = new android.widget.CheckBox(this);
+            cb.setText(capLabels[i]);
+            cb.setTextColor(TEXT);
+            cb.setChecked(c.denyCapabilities.contains(capKeys[i]));
+            capBoxes[i] = cb;
+            box.addView(cb);
+        }
+
+        box.addView(text(getString(R.string.policy_allowed_apps_label), 13, TEXT_DIM, true), topMargin(12));
+        EditText allowedInput = field(String.join(", ", c.allowedApps), "com.android.calculator2, com.example.*",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        allowedInput.setTypeface(Typeface.DEFAULT);
+        box.addView(allowedInput, topMargin(4));
+
+        box.addView(text(getString(R.string.policy_blocked_apps_label), 13, TEXT_DIM, true), topMargin(10));
+        EditText blockedInput = field(String.join(", ", c.blockedApps), "com.bank.*, com.kakao.talk",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        blockedInput.setTypeface(Typeface.DEFAULT);
+        box.addView(blockedInput, topMargin(4));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.dialog_client_policy_title, c.clientName))
+                .setView(scroll)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_save, (d, w) -> {
+                    String profile = rbRead.isChecked() ? "read_only" : rbStd.isChecked() ? "standard" : "full";
+                    List<String> denies = new ArrayList<>();
+                    for (int i = 0; i < capKeys.length; i++) {
+                        if (capBoxes[i].isChecked()) denies.add(capKeys[i]);
+                    }
+                    List<String> allowed = splitCsv(allowedInput.getText().toString());
+                    List<String> blocked = splitCsv(blockedInput.getText().toString());
+                    new Thread(() -> {
+                        try {
+                            ControlClient.setClientPolicy(this, c.clientId, profile, denies, allowed, blocked);
+                            runOnUiThread(() -> {
+                                Toast.makeText(this, R.string.toast_policy_saved, Toast.LENGTH_SHORT).show();
+                                updateUi();
+                            });
+                        } catch (Exception e) {
+                            String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                            runOnUiThread(() -> Toast.makeText(this,
+                                    getString(R.string.toast_policy_failed, msg), Toast.LENGTH_LONG).show());
+                        }
+                    }, "droidpod-client-policy").start();
+                })
+                .show();
+    }
+
+    private static List<String> splitCsv(String raw) {
+        List<String> out = new ArrayList<>();
+        if (raw == null) return out;
+        for (String piece : raw.split("[,\\s]+")) {
+            String s = piece.trim();
+            if (!s.isEmpty()) out.add(s);
+        }
+        return out;
+    }
+
+    private String urlFilterSummary() {
+        String mode = Prefs.urlFilterMode(this);
+        int count = DomainRules.parse(Prefs.urlFilterDomains(this)).size();
+        if (DomainRules.MODE_ALLOWLIST.equals(mode)) {
+            return getString(R.string.url_filter_summary_allowlist, count);
+        }
+        return count == 0 ? getString(R.string.url_filter_summary_none)
+                : getString(R.string.url_filter_summary_blocklist, count);
+    }
+
+    private void showUrlFilterDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(8), dp(24), dp(8));
+
+        android.widget.RadioGroup modeGroup = new android.widget.RadioGroup(this);
+        android.widget.RadioButton rbBlock = new android.widget.RadioButton(this);
+        rbBlock.setText(R.string.url_filter_mode_blocklist);
+        rbBlock.setTextColor(TEXT);
+        android.widget.RadioButton rbAllow = new android.widget.RadioButton(this);
+        rbAllow.setText(R.string.url_filter_mode_allowlist);
+        rbAllow.setTextColor(TEXT);
+        modeGroup.addView(rbBlock);
+        modeGroup.addView(rbAllow);
+        boolean isAllow = DomainRules.MODE_ALLOWLIST.equals(Prefs.urlFilterMode(this));
+        if (isAllow) rbAllow.setChecked(true);
+        else rbBlock.setChecked(true);
+        box.addView(modeGroup);
+
+        box.addView(text(getString(R.string.url_filter_domains_label), 13, TEXT_DIM, true), topMargin(12));
+        EditText domainsInput = field(Prefs.urlFilterDomains(this), "example.com, *.google.com",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        domainsInput.setTypeface(Typeface.DEFAULT);
+        box.addView(domainsInput, topMargin(4));
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.url_filter_title)
+                .setView(box)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_save, (d, w) -> {
+                    String mode = rbAllow.isChecked() ? DomainRules.MODE_ALLOWLIST : DomainRules.MODE_BLOCKLIST;
+                    Prefs.saveUrlFilter(this, mode, domainsInput.getText().toString());
+                    Toast.makeText(this, R.string.toast_url_filter_saved, Toast.LENGTH_SHORT).show();
+                    updateUi();
+                })
+                .show();
     }
 
     private String formatDateTime(long unixMs) {
@@ -1671,19 +1843,30 @@ public class MainActivity extends Activity {
     private String guardAppsSummary() {
         SensitiveApps list = Prefs.sensitiveApps(this);
         int entries = list.added().size();
+        if (Prefs.guardAllowlistMode(this)) {
+            return getString(R.string.guard_apps_allowlist_count, entries);
+        }
         if (entries == 0) return getString(R.string.guard_apps_empty);
         String summary = getString(R.string.guard_apps_count, entries);
         int exceptions = list.allowed().size();
         return exceptions == 0 ? summary : summary + " · " + getString(R.string.guard_apps_exceptions, exceptions);
     }
 
-    /** Opens the list of apps to protect. A tap on a row counts at once; there is nothing to save. */
+    /** Opens the list of apps to protect (or allow in allowlist mode). A tap on a row counts at once. */
     private void showGuardApps() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, dp(8), 0, 0);
         // As tall as the screen allows from the start: neither the loading nor a short result makes it jump.
         box.setMinimumHeight(getResources().getDisplayMetrics().heightPixels);
+        Switch allowlistSwitch = new Switch(this);
+        allowlistSwitch.setChecked(Prefs.guardAllowlistMode(this));
+        allowlistSwitch.setMinHeight(dp(48));
+        allowlistSwitch.setContentDescription(getString(R.string.guard_allowlist_title));
+        TextView allowlistDesc = text(getString(R.string.guard_allowlist_desc), 12, TEXT_DIM, false);
+        View modeRow = settingRow(getString(R.string.guard_allowlist_title), allowlistDesc, allowlistSwitch);
+        modeRow.setPadding(dp(24), dp(4), dp(24), dp(8));
+        box.addView(modeRow);
         EditText search = field("", getString(R.string.guard_apps_search_hint),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         search.setTypeface(Typeface.DEFAULT);
@@ -1755,6 +1938,12 @@ public class MainActivity extends Activity {
                     }
                 });
                 search.setEnabled(true);
+                allowlistSwitch.setOnCheckedChangeListener((v, on) -> {
+                    Prefs.setGuardAllowlistMode(this, on);
+                    apps.refresh(this);
+                    rows.notifyDataSetChanged();
+                    updateUi();
+                });
                 find.run();
             });
         }, "droidpod-guard-apps").start();

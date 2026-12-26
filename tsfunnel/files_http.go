@@ -93,6 +93,11 @@ func (a *App) handleFileUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	started := a.now().UnixMilli()
+	if allowed, reason := a.checkFileHTTPPolicy(caller.ClientID, r.Method); !allowed {
+		a.recordFileHTTP(caller, "upload", started, false, "permission_denied")
+		writeJSON(w, http.StatusForbidden, map[string]any{"error": "permission_denied", "message": reason})
+		return
+	}
 	ctx, untrack := a.trackRun(withCaller(r.Context(), caller), caller.ClientID)
 	defer untrack()
 	if a.callerRevoked(caller) {
@@ -319,6 +324,11 @@ func (a *App) handleFileDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	started := a.now().UnixMilli()
+	if allowed, reason := a.checkFileHTTPPolicy(caller.ClientID, r.Method); !allowed {
+		a.recordFileHTTP(caller, "download", started, false, "permission_denied")
+		writeJSON(w, http.StatusForbidden, map[string]any{"error": "permission_denied", "message": reason})
+		return
+	}
 	ctx, untrack := a.trackRun(withCaller(r.Context(), caller), caller.ClientID)
 	defer untrack()
 	if a.callerRevoked(caller) {

@@ -50,12 +50,14 @@ ScrollView
               LinearLayout
                 Text "Claude" color=#FFF1F3F5 size=14
                 Text "Paired Dec 12, 00:40 · client-claude-…" color=#FF9AA4B0 size=12 top=2
+              Text "Policy" color=#FF6CB6FF size=13 desc="Edit policy for Claude" pad=10,8,2,8 tappable
               Text "Revoke" color=#FFF87171 size=13 desc="Revoke Claude" pad=10,8,2,8 tappable
             View bg=#FF2A3038
             LinearLayout pad=12,8,10,8
               LinearLayout
                 Text "Cursor" color=#FFF1F3F5 size=14
                 Text "c2" color=#FF9AA4B0 size=12 top=2
+              Text "Policy" color=#FF6CB6FF size=13 desc="Edit policy for Cursor" pad=10,8,2,8 tappable
               Text "Revoke" color=#FFF87171 size=13 desc="Revoke Cursor" pad=10,8,2,8 tappable
           View bg=#FF2A3038 top=14
           LinearLayout top=14
@@ -67,6 +69,11 @@ ScrollView
             LinearLayout
               Text "Protected apps" color=#FFF1F3F5 size=14
               Text "No apps selected" color=#FF9AA4B0 size=12 top=2
+            Text "Change" color=#FF6CB6FF size=13 pad=10,8,2,8 tappable
+          LinearLayout top=10
+            LinearLayout
+              Text "URL domain filter" color=#FFF1F3F5 size=14
+              Text "Blocklist · No domains blocked" color=#FF9AA4B0 size=12 top=2
             Text "Change" color=#FF6CB6FF size=13 pad=10,8,2,8 tappable
           View bg=#FF2A3038 top=14
           LinearLayout top=14
@@ -103,7 +110,7 @@ ScrollView
 > confirm the dialog ("Revoke")
   sent to tsfunnel: POST /control/revoke {"client_id":"client-claude-0123456789"}
 == while the revoke is on its way (changes)
-                  Text "Paired Dec 12, 00:40 · client-claude-…" color=#FF9AA4B0 size=12 top=2
+                Text "Policy" color=#FF6CB6FF size=13 desc="Edit policy for Claude" pad=10,8,2,8 tappable
 -               Text "Revoke" color=#FFF87171 size=13 desc="Revoke Claude" pad=10,8,2,8 tappable
 +               Text "Revoking…" color=#FFF87171 size=13 desc="Revoke Claude" pad=10,8,2,8 disabled alpha=0.4 tappable
 > tsfunnel answers
@@ -128,6 +135,7 @@ ScrollView
                 LinearLayout
 -                 Text "Claude" color=#FFF1F3F5 size=14
 -                 Text "Paired Dec 12, 00:40 · client-claude-…" color=#FF9AA4B0 size=12 top=2
+-               Text "Policy" color=#FF6CB6FF size=13 desc="Edit policy for Claude" pad=10,8,2,8 tappable
 -               Text "Revoking…" color=#FFF87171 size=13 desc="Revoke Claude" pad=10,8,2,8 disabled alpha=0.4 tappable
 -             View bg=#FF2A3038
 -             LinearLayout pad=12,8,10,8
@@ -188,6 +196,7 @@ ScrollView
 -               LinearLayout
 -                 Text "Cursor" color=#FFF1F3F5 size=14
 -                 Text "c2" color=#FF9AA4B0 size=12 top=2
+-               Text "Policy" color=#FF6CB6FF size=13 desc="Edit policy for Cursor" pad=10,8,2,8 tappable
 -               Text "Revoke" color=#FFF87171 size=13 desc="Revoke Cursor" pad=10,8,2,8 tappable
 +               Text "None paired yet" color=#FF9AA4B0 size=13 top=2
 +             Button "Revoke All" color=#FFF87171 size=13 bg=#FF262C34 stroke=#FF353D47/1 pad=14,0,14,0 disabled alpha=0.4 tappable

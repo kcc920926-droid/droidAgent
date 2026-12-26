@@ -35,6 +35,8 @@ final class RpcDispatcher {
 
     /** Where the RPC handler puts the calling client's id among an action's parameters. */
     static final String PARAM_CALLER_ID = "_caller_id";
+    static final String PARAM_CLIENT_ALLOWED_APPS = "_client_allowed_apps";
+    static final String PARAM_CLIENT_BLOCKED_APPS = "_client_blocked_apps";
     private static final Set<String> MUTATING = new HashSet<>(Arrays.asList(
             "click", "type", "clipboard", "files", "scroll", "drag", "pinch", "key", "global_action", "open_app",
             "open_url", "notification_action", "reply_notification", "read_list", "update"));
@@ -693,6 +695,9 @@ final class RpcDispatcher {
                 throw BridgeException.guarded("protected_ui", "The on-device browser is private.");
             }
             ax.guardScreen(!readsTree && !isClipboardWrite(action, p), deadline);
+            if (!isClipboardWrite(action, p)) {
+                enforceClientAppPolicy(p, PhoneAccessibilityService.lastPackage, true);
+            }
         }
 
         if ("get_tree".equals(action)) {
@@ -845,19 +850,57 @@ final class RpcDispatcher {
         return Math.max(0, end - SystemClock.uptimeMillis());
     }
 
+    private void enforceClientAppPolicy(JSONObject p, String pkg, boolean allowSystemExempt) throws BridgeException {
+        if (p == null || pkg == null || pkg.isEmpty()) return;
+        JSONArray blockedArr = p.optJSONArray(PARAM_CLIENT_BLOCKED_APPS);
+        JSONArray allowedArr = p.optJSONArray(PARAM_CLIENT_ALLOWED_APPS);
+        if ((blockedArr == null || blockedArr.length() == 0) && (allowedArr == null || allowedArr.length() == 0)) {
+            return;
+        }
+        if (allowSystemExempt && !BridgeService.PACKAGE.equals(pkg)
+                && GuardAppList.systemExemptPackages(ctx).contains(pkg)) {
+            return;
+        }
+        java.util.List<String> blocked = jsonStringList(blockedArr);
+        if (SensitiveApps.matchesAny(blocked, pkg)) {
+            throw BridgeException.notSent("permission_denied",
+                    "This client is blocked from accessing " + pkg + ".");
+        }
+        java.util.List<String> allowed = jsonStringList(allowedArr);
+        if (!allowed.isEmpty() && !SensitiveApps.matchesAny(allowed, pkg)) {
+            throw BridgeException.notSent("permission_denied",
+                    "This client is restricted to its allowed apps.");
+        }
+    }
+
+    private static java.util.List<String> jsonStringList(JSONArray arr) {
+        if (arr == null || arr.length() == 0) return java.util.Collections.emptyList();
+        java.util.List<String> out = new java.util.ArrayList<>(arr.length());
+        for (int i = 0; i < arr.length(); i++) {
+            String v = arr.optString(i, "").trim();
+            if (!v.isEmpty()) out.add(v);
+        }
+        return out;
+    }
+
     private JSONObject openApp(JSONObject p, long deadline) throws Exception {
         PhoneAccessibilityService.parseSettle(p, true);
         Integer timeoutMs = p.has("timeout_ms")
                 ? PhoneAccessibilityService.boundedInt(p, "timeout_ms", 0, 0, OPEN_WAIT_MAX_MS, true) : null;
         String appQuery = p.optString("app", "");
         if (Selector.blank(appQuery)) throw BridgeException.notSent("invalid_args", "app is required.");
+        String trimmedQuery = appQuery.trim();
+        if (SensitiveApps.isEntry(trimmedQuery)) {
+            enforceClientAppPolicy(p, trimmedQuery, false);
+        }
         boolean guard = Prefs.sensitiveGuardEnabled(ctx);
         // Checked on the request as well, so a protected package is refused
         // the same way whether or not it is installed.
-        if (guard && Prefs.sensitiveApps(ctx).covers(appQuery.trim())) {
-            throw BridgeException.blockedApp(appQuery.trim());
+        if (guard && Prefs.sensitiveApps(ctx).covers(trimmedQuery)) {
+            throw BridgeException.blockedApp(trimmedQuery);
         }
         String targetPkg = resolveApp(appQuery);
+        enforceClientAppPolicy(p, targetPkg, false);
         if (guard && Prefs.sensitiveApps(ctx).covers(targetPkg)) {
             throw BridgeException.blockedApp(targetPkg);
         }
@@ -930,16 +973,24 @@ final class RpcDispatcher {
             throw BridgeException.guarded("protected_ui",
                     "DroidPod's own pages cannot be opened on the phone by an agent.");
         }
+        if (!DomainRules.isAllowed(url, Prefs.urlFilterMode(ctx), Prefs.urlFilterDomains(ctx))) {
+            throw BridgeException.notSent("blocked_domain",
+                    "This URL domain is blocked on the phone.");
+        }
         Intent view = new Intent(Intent.ACTION_VIEW, uri);
         view.addCategory(Intent.CATEGORY_BROWSABLE);
         view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         ResolveInfo handler = ctx.getPackageManager().resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY);
         String handlerPkg = handler != null && handler.activityInfo != null ? handler.activityInfo.packageName : null;
+        if (handlerPkg != null) {
+            enforceClientAppPolicy(p, handlerPkg, false);
+        }
         // A link can be a side door into a protected app.
         if (handlerPkg != null && Prefs.sensitiveGuardEnabled(ctx) && Prefs.sensitiveApps(ctx).covers(handlerPkg)) {
             throw BridgeException.blockedApp(handlerPkg);
         }
         if (waitPkg != null) {
+            enforceClientAppPolicy(p, waitPkg, false);
             // Refused like open_app refuses it, so the wait never tells when a protected app is up.
             if (Prefs.sensitiveGuardEnabled(ctx) && Prefs.sensitiveApps(ctx).covers(waitPkg)) {
                 throw BridgeException.blockedApp(waitPkg);

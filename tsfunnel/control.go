@@ -24,9 +24,10 @@ const defaultControlAddr = "127.0.0.1:18788"
 const pausedMessage = "DroidPod is paused on the device."
 
 type controlClient struct {
-	ClientID   string `json:"client_id"`
-	ClientName string `json:"client_name"`
-	CreatedAt  int64  `json:"created_at"`
+	ClientID   string        `json:"client_id"`
+	ClientName string        `json:"client_name"`
+	CreatedAt  int64         `json:"created_at"`
+	Policy     *ClientPolicy `json:"policy,omitempty"`
 }
 
 type controlStatus struct {
@@ -151,6 +152,7 @@ func (a *App) controlStatus() controlStatus {
 			if rec.ClientName != "" {
 				c.ClientName = rec.ClientName
 			}
+			c.Policy = rec.Policy.clone()
 		}
 		st.Clients = append(st.Clients, c)
 	}
@@ -377,6 +379,7 @@ func (a *App) controlHandler() http.Handler {
 	})
 	mux.HandleFunc("/control/script-delete", a.controlScriptDelete)
 	mux.HandleFunc("/control/script-get", a.controlScriptGet)
+	mux.HandleFunc("/control/client-policy", a.controlClientPolicy)
 	mux.HandleFunc("/control/activity", a.controlActivity)
 	mux.HandleFunc("/control/activity-clear", a.controlActivityClear)
 	mux.HandleFunc("/control/network", func(w http.ResponseWriter, r *http.Request) {

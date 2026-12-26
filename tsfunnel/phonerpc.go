@@ -217,6 +217,14 @@ func (a *App) callPhoneRPCBudget(ctx context.Context, action string, params map[
 	} else if caller.ClientID != "" {
 		reqBody["caller_name"] = caller.displayName()
 		reqBody["caller_id"] = caller.ClientID
+		if pol := a.clientPolicy(caller.ClientID); pol != nil {
+			if len(pol.AllowedApps) > 0 {
+				reqBody["client_allowed_apps"] = pol.AllowedApps
+			}
+			if len(pol.BlockedApps) > 0 {
+				reqBody["client_blocked_apps"] = pol.BlockedApps
+			}
+		}
 	}
 	if leaseTTLMs > 0 {
 		reqBody["lease_ttl_ms"] = leaseTTLMs

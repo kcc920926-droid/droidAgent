@@ -68,7 +68,12 @@ final class ControlClient {
                 long createdAt = item.optLong("created_at", 0L);
                 if (name.isEmpty()) name = id;
                 if (!id.isEmpty()) {
-                    list.add(new BridgeState.ConnectedClient(id, name, createdAt));
+                    JSONObject pol = item.optJSONObject("policy");
+                    String profile = pol == null ? "full" : pol.optString("profile", "full");
+                    list.add(new BridgeState.ConnectedClient(id, name, createdAt, profile,
+                            jsonStrings(pol, "deny_capabilities"),
+                            jsonStrings(pol, "allowed_apps"),
+                            jsonStrings(pol, "blocked_apps")));
                 }
                 if (name.isEmpty()) continue;
                 if (names.length() > 0) names.append(", ");
@@ -356,6 +361,39 @@ final class ControlClient {
         String hash = res.optString("code_hash", "");
         if (hash.isEmpty()) hash = s.optString("code_hash", "");
         return new ScriptCode(s.optString("code", ""), hash);
+    }
+
+    private static List<String> jsonStrings(JSONObject obj, String key) {
+        if (obj == null) return Collections.emptyList();
+        JSONArray arr = obj.optJSONArray(key);
+        if (arr == null || arr.length() == 0) return Collections.emptyList();
+        List<String> out = new ArrayList<>(arr.length());
+        for (int i = 0; i < arr.length(); i++) {
+            String s = arr.optString(i, "").trim();
+            if (!s.isEmpty()) out.add(s);
+        }
+        return out;
+    }
+
+    /** Updates one paired client's permission policy. Blocking; call it off the main thread. */
+    static boolean setClientPolicy(Context ctx, String clientId, String profile,
+            List<String> denyCapabilities, List<String> allowedApps, List<String> blockedApps) throws Exception {
+        JSONObject policy = new JSONObject();
+        policy.put("profile", profile == null || profile.isEmpty() ? "full" : profile);
+        policy.put("deny_capabilities", new JSONArray(denyCapabilities == null ? Collections.emptyList() : denyCapabilities));
+        policy.put("allowed_apps", new JSONArray(allowedApps == null ? Collections.emptyList() : allowedApps));
+        policy.put("blocked_apps", new JSONArray(blockedApps == null ? Collections.emptyList() : blockedApps));
+        JSONObject body = new JSONObject().put("client_id", clientId).put("policy", policy);
+        JSONObject res = controlCall("POST", "/control/client-policy", body, 4000);
+        int status = res.optInt("http_status", 0);
+        if (status == 400) {
+            throw new IOException(res.optString("error", "invalid policy"));
+        }
+        if (status != 200) {
+            throw new IOException("control /control/client-policy answered " + status);
+        }
+        syncControl(ctx);
+        return true;
     }
 
     /** The activity log, latest first. Blocking; call it off the main thread. */

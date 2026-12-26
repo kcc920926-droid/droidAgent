@@ -22,11 +22,34 @@ final class BridgeState {
         final String clientId;
         final String clientName;
         final long createdAt;
+        final String policyProfile;
+        final List<String> denyCapabilities;
+        final List<String> allowedApps;
+        final List<String> blockedApps;
 
         ConnectedClient(String clientId, String clientName, long createdAt) {
+            this(clientId, clientName, createdAt, "full",
+                    Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        }
+
+        ConnectedClient(String clientId, String clientName, long createdAt,
+                String policyProfile, List<String> denyCapabilities,
+                List<String> allowedApps, List<String> blockedApps) {
             this.clientId = clientId;
             this.clientName = clientName;
             this.createdAt = createdAt;
+            this.policyProfile = (policyProfile == null || policyProfile.isEmpty()) ? "full" : policyProfile;
+            this.denyCapabilities = denyCapabilities == null ? Collections.emptyList()
+                    : Collections.unmodifiableList(denyCapabilities);
+            this.allowedApps = allowedApps == null ? Collections.emptyList()
+                    : Collections.unmodifiableList(allowedApps);
+            this.blockedApps = blockedApps == null ? Collections.emptyList()
+                    : Collections.unmodifiableList(blockedApps);
+        }
+
+        boolean hasCustomPolicy() {
+            return !"full".equals(policyProfile) || !denyCapabilities.isEmpty()
+                    || !allowedApps.isEmpty() || !blockedApps.isEmpty();
         }
     }
 

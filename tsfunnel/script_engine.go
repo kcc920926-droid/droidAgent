@@ -70,8 +70,10 @@ func init() {
 // scriptFatalCodes end a script whatever it catches: they mean the phone is
 // not in a state where a script should go on acting.
 var scriptFatalCodes = map[string]bool{
-	"blocked_app":   true,
-	"protected_ui":  true,
+	"blocked_app":       true,
+	"blocked_domain":    true,
+	"permission_denied": true,
+	"protected_ui":      true,
 	"paused":        true,
 	"server_paused": true,
 	"device_locked": true,
@@ -1327,6 +1329,12 @@ func browserRefusal(code string) bool {
 func (s *scriptRun) call(name, action string, mutating bool, params map[string]any) map[string]any {
 	if !s.preflight(name) {
 		return nil
+	}
+	if !strings.HasPrefix(action, "browser_") {
+		if ok, reason := s.a.checkActionPolicy(s.opts.Caller.ClientID, action, params); !ok {
+			s.stop("permission_denied", reason, name)
+			return nil
+		}
 	}
 	if !strings.HasPrefix(action, "browser_") {
 		if pe := validateActionArgs(action, name, params); pe != nil {
