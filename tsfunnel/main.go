@@ -469,6 +469,15 @@ func main() {
 		app.authGen.Store(gen)
 	}
 	app.setPaused(os.Getenv("DROIDPOD_PAUSED") == "1")
+	if rawDef := strings.TrimSpace(os.Getenv("DROIDPOD_DEFAULT_CLIENT_PROFILE")); rawDef != "" {
+		if prof, err := normalizeProfileName(rawDef); err == nil {
+			app.mu.Lock()
+			if app.state.DefaultClientProfile == "" && prof != PolicyProfileFull {
+				app.state.DefaultClientProfile = prof
+			}
+			app.mu.Unlock()
+		}
+	}
 
 	// Started before the tailnet login, which can block for hours: the app
 	// must be able to pause and revoke whatever state this process is in.

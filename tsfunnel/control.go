@@ -59,6 +59,8 @@ type controlStatus struct {
 	PasskeyCount      int  `json:"passkey_count"`
 	// Activity is the latest tool call; the log itself is /control/activity.
 	Activity activitySummary `json:"activity"`
+	// DefaultClientProfile is the permission profile pre-selected for new pairings.
+	DefaultClientProfile string `json:"default_client_profile,omitempty"`
 }
 
 type controlPairing struct {
@@ -163,6 +165,11 @@ func (a *App) controlStatus() controlStatus {
 		return st.Clients[i].ClientID < st.Clients[j].ClientID
 	})
 	st.ClientCount = len(st.Clients)
+	if p, err := normalizeProfileName(a.state.DefaultClientProfile); err == nil {
+		st.DefaultClientProfile = p
+	} else {
+		st.DefaultClientProfile = PolicyProfileFull
+	}
 	return st
 }
 
@@ -380,6 +387,7 @@ func (a *App) controlHandler() http.Handler {
 	mux.HandleFunc("/control/script-delete", a.controlScriptDelete)
 	mux.HandleFunc("/control/script-get", a.controlScriptGet)
 	mux.HandleFunc("/control/client-policy", a.controlClientPolicy)
+	mux.HandleFunc("/control/default-policy", a.controlDefaultPolicy)
 	mux.HandleFunc("/control/activity", a.controlActivity)
 	mux.HandleFunc("/control/activity-clear", a.controlActivityClear)
 	mux.HandleFunc("/control/network", func(w http.ResponseWriter, r *http.Request) {

@@ -48,6 +48,24 @@ public class HealthAlertTest {
             assertTrue(Webhooks.sendTestHealthWebhook(ctx));
             assertTrue(BridgeState.get().healthWebhookLastOk);
             assertEquals("", okTest.optString("missing"));
+
+            // Security block alert uses its own 5-minute per-code cooldown.
+            assertTrue(Webhooks.dispatchSecurityBlockAlert(ctx, "Muse", "run", "blocked_domain"));
+            assertFalse(Webhooks.dispatchSecurityBlockAlert(ctx, "Muse", "run", "blocked_domain"));
+            assertTrue(Webhooks.dispatchSecurityBlockAlert(ctx, "Muse", "run", "blocked_app"));
+        }
+    }
+
+    @Test
+    public void browserEngineSupportedReflectsLiteBuildAndFake() {
+        Context ctx = TestApp.app();
+        BrowserRpc.replace(null);
+        assertFalse(BrowserRpc.engineSupported(ctx));
+        BrowserRpc.replace(new BrowserRpc(ctx, new me.hyunseob.droidpod.browser.FakeBrowserEngine()));
+        try {
+            assertTrue(BrowserRpc.engineSupported(ctx));
+        } finally {
+            BrowserRpc.replace(null);
         }
     }
 }

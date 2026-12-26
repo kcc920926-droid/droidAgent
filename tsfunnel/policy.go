@@ -283,6 +283,83 @@ func (a *App) checkFileHTTPPolicy(clientID, method string) (bool, string) {
 	return a.clientPolicy(clientID).allowFileHTTP(method)
 }
 
+func normalizeProfileName(raw string) (string, error) {
+	p := strings.TrimSpace(strings.ToLower(raw))
+	if p == "" {
+		return PolicyProfileFull, nil
+	}
+	switch p {
+	case PolicyProfileFull, PolicyProfileStandard, PolicyProfileReadOnly:
+		return p, nil
+	default:
+		return "", fmt.Errorf("unknown policy profile %q (expected full, standard, or read_only)", raw)
+	}
+}
+
+func (a *App) defaultClientProfile() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if p, err := normalizeProfileName(a.state.DefaultClientProfile); err == nil {
+		return p
+	}
+	return PolicyProfileFull
+}
+
+// applyPairingPolicyLocked applies the consent-page profile (or the configured
+// default) to a newly paired client. The caller holds a.mu.
+func (a *App) applyPairingPolicyLocked(clientID, requestedProfile string) {
+	chosen := strings.TrimSpace(strings.ToLower(requestedProfile))
+	if chosen == "" {
+		chosen = a.state.DefaultClientProfile
+	}
+	prof, err := normalizeProfileName(chosen)
+	if err != nil {
+		prof, _ = normalizeProfileName(a.state.DefaultClientProfile)
+	}
+	norm, err := normalizeClientPolicy(&ClientPolicy{Profile: prof})
+	if err != nil {
+		return
+	}
+	rec, ok := a.state.Clients[clientID]
+	if !ok {
+		return
+	}
+	rec.Policy = norm
+	a.state.Clients[clientID] = rec
+	_ = a.saveStateLocked()
+}
+
+func (a *App) controlDefaultPolicy(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeControlJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method_not_allowed"})
+		return
+	}
+	var body struct {
+		Profile string `json:"profile"`
+	}
+	if !readControlBody(w, r, &body) {
+		return
+	}
+	prof, err := normalizeProfileName(body.Profile)
+	if err != nil {
+		writeControlJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	a.mu.Lock()
+	if prof == PolicyProfileFull {
+		a.state.DefaultClientProfile = ""
+	} else {
+		a.state.DefaultClientProfile = prof
+	}
+	saveErr := a.saveStateLocked()
+	a.mu.Unlock()
+	if saveErr != nil {
+		writeControlJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": "persist_failed"})
+		return
+	}
+	writeControlJSON(w, http.StatusOK, map[string]any{"ok": true, "default_client_profile": prof})
+}
+
 func (a *App) controlClientPolicy(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeControlJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method_not_allowed"})

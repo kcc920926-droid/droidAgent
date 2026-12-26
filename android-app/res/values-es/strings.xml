@@ -701,4 +701,7 @@
     <string name="settings_health_webhook_testing">Enviando prueba de estado…</string>
     <string name="toast_health_webhook_saved">Webhook de estado guardado.</string>
     <string name="toast_health_webhook_off">Webhook de estado desactivado.</string>
+    <string name="default_policy_title">Perfil predeterminado para nuevos agentes</string>
+    <string name="default_policy_full">Acceso completo</string>
+    <string name="toast_default_policy_saved">Perfil predeterminado guardado.</string>
 </resources>

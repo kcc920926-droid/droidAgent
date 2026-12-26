@@ -190,7 +190,7 @@ public class SettingsScreenTest {
         assertFalse(s.canTap("Floating browser preview"));
         assertFalse(s.canTap("Open browser"));
         String shown = ScreenDump.of(s.activity);
-        assertTrue(shown, shown.contains("Requires Android 10+"));
+        assertFalse(shown, shown.contains("Managed Browser"));
         assertFalse(shown, shown.contains("Cookies and site data") || shown.contains("The browser engine did not start"));
     }
 

@@ -193,6 +193,7 @@ public class MainActivity extends Activity {
     private Switch guardSwitch;
     private TextView guardAppsText;
     private TextView urlFilterText;
+    private TextView defaultPolicyText;
     private Switch overlaySwitch;
     private Button legacyScreenshotButton;
     private long legacyConsentGen;
@@ -235,6 +236,7 @@ public class MainActivity extends Activity {
     private TextView browserStatus;
     private Button browserStop;
     private Button browserOpen, homeBrowserOpen;
+    private LinearLayout browserCard;
     private Switch browserShow;
     private View browserDataRow;
     private Button browserClear;
@@ -744,6 +746,12 @@ public class MainActivity extends Activity {
         accessCard.addView(settingRow(getString(R.string.url_filter_title), urlFilterText, changeUrlFilter),
                 topMargin(10));
 
+        defaultPolicyText = text("", 12, TEXT_DIM, false);
+        TextView changeDefaultPolicy = inlineAction(getString(R.string.action_change), BLUE, true);
+        changeDefaultPolicy.setOnClickListener(v -> showDefaultPolicyDialog());
+        accessCard.addView(settingRow(getString(R.string.default_policy_title), defaultPolicyText, changeDefaultPolicy),
+                topMargin(10));
+
         if (LegacyScreenCapture.isLegacy()) {
             // Android 10 and older: screenshots need MediaProjection consent,
             // granted here by the user — never triggered remotely.
@@ -949,7 +957,8 @@ public class MainActivity extends Activity {
         hookCard.addView(healthWebhookStatus, topMargin(8));
         container.addView(hookCard, topMargin(14));
 
-        container.addView(buildBrowserCard(), topMargin(14));
+        browserCard = buildBrowserCard();
+        container.addView(browserCard, topMargin(14));
         container.addView(buildScriptsCard(), topMargin(14));
         container.addView(buildUpdatesCard(), topMargin(14));
 
@@ -1220,6 +1229,7 @@ public class MainActivity extends Activity {
         }
         setText(guardAppsText, guardAppsSummary());
         setText(urlFilterText, urlFilterSummary());
+        setText(defaultPolicyText, defaultPolicySummary());
         if (overlaySwitch.isChecked() != ui.overlayOn) {
             overlaySwitch.setChecked(ui.overlayOn);
         }
@@ -1271,6 +1281,9 @@ public class MainActivity extends Activity {
         }
         setEnabled(webhookTestButton, ui.webhookTestEnabled);
 
+        boolean hasBrowser = BrowserRpc.engineSupported(this);
+        homeBrowserOpen.setVisibility(hasBrowser ? View.VISIBLE : View.GONE);
+        if (browserCard != null) browserCard.setVisibility(hasBrowser ? View.VISIBLE : View.GONE);
         setEnabled(browserShow, ui.browserOn);
         browserShow.setChecked(ui.browserShowOnPhone);
         setEnabled(browserOpen, ui.browserCanOpen);
@@ -1789,6 +1802,36 @@ public class MainActivity extends Activity {
             if (!s.isEmpty()) out.add(s);
         }
         return out;
+    }
+
+    private String defaultPolicySummary() {
+        return switch (Prefs.defaultClientProfile(this)) {
+            case "read_only" -> getString(R.string.policy_profile_read_only);
+            case "full" -> getString(R.string.default_policy_full);
+            default -> getString(R.string.policy_profile_standard);
+        };
+    }
+
+    private void showDefaultPolicyDialog() {
+        String[] values = {"standard", "read_only", "full"};
+        String[] labels = {
+                getString(R.string.policy_profile_standard_desc),
+                getString(R.string.policy_profile_read_only_desc),
+                getString(R.string.policy_profile_full_desc),
+        };
+        String cur = Prefs.defaultClientProfile(this);
+        int checked = "read_only".equals(cur) ? 1 : "full".equals(cur) ? 2 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.default_policy_title)
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    Prefs.setDefaultClientProfile(this, values[which]);
+                    ControlClient.syncDefaultPolicy(this);
+                    Toast.makeText(this, R.string.toast_default_policy_saved, Toast.LENGTH_SHORT).show();
+                    updateUi();
+                    d.dismiss();
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
     }
 
     private String urlFilterSummary() {

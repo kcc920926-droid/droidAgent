@@ -22,9 +22,12 @@ final class Webhooks {
     private static final int WEBHOOK_MAX_TITLE = 300;
     private static final HealthRules.CooldownTracker healthCooldown =
             new HealthRules.CooldownTracker(HealthRules.DEFAULT_COOLDOWN_MS);
+    private static final HealthRules.CooldownTracker securityCooldown =
+            new HealthRules.CooldownTracker(HealthRules.SECURITY_COOLDOWN_MS);
 
     static void resetHealthCooldownForTest() {
         healthCooldown.reset();
+        securityCooldown.reset();
     }
 
     /**
@@ -130,11 +133,25 @@ final class Webhooks {
      * per-kind cooldown suppression. Works even while paused.
      */
     static boolean dispatchHealthAlert(Context ctx, String kind, String level, String message) {
+        return dispatchHealthAlertWithTracker(ctx, kind, level, message, kind, healthCooldown);
+    }
+
+    static boolean dispatchSecurityBlockAlert(Context ctx, String clientName, String tool, String code) {
+        String who = (clientName == null || clientName.trim().isEmpty()) ? "Agent" : clientName.trim();
+        String what = (tool == null || tool.trim().isEmpty()) ? "unknown_tool" : tool.trim();
+        String why = (code == null || code.trim().isEmpty()) ? "blocked" : code.trim();
+        return dispatchHealthAlertWithTracker(ctx, "security_block", "warn",
+                who + " blocked on " + what + " (" + why + ").",
+                "security_block:" + why, securityCooldown);
+    }
+
+    private static boolean dispatchHealthAlertWithTracker(Context ctx, String kind, String level,
+            String message, String cooldownKey, HealthRules.CooldownTracker tracker) {
         if (ctx == null) return false;
         Context app = ctx.getApplicationContext();
         String url = Prefs.healthWebhookUrl(app);
         if (url.isEmpty()) return false;
-        if (!healthCooldown.shouldSend(kind, SystemClock.elapsedRealtime())) return false;
+        if (!tracker.shouldSend(cooldownKey, SystemClock.elapsedRealtime())) return false;
         String device = deviceLabel(app);
 
         webhookPool.execute(() -> {

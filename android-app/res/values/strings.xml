@@ -706,4 +706,7 @@
     <string name="settings_health_webhook_testing">Sending health test…</string>
     <string name="toast_health_webhook_saved">Health alerts webhook saved.</string>
     <string name="toast_health_webhook_off">Health alerts webhook turned off.</string>
+    <string name="default_policy_title">Default profile for new agents</string>
+    <string name="default_policy_full">Full access</string>
+    <string name="toast_default_policy_saved">Default profile saved.</string>
 </resources>

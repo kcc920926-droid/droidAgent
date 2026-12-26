@@ -692,4 +692,7 @@
     <string name="settings_health_webhook_testing">상태 알림 테스트 전송 중…</string>
     <string name="toast_health_webhook_saved">상태 알림 웹훅이 저장되었습니다.</string>
     <string name="toast_health_webhook_off">상태 알림 웹훅을 껐습니다.</string>
+    <string name="default_policy_title">신규 에이전트 기본 권한</string>
+    <string name="default_policy_full">전체 권한</string>
+    <string name="toast_default_policy_saved">기본 권한이 저장되었습니다.</string>
 </resources>

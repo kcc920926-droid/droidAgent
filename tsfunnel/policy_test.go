@@ -203,3 +203,43 @@ func TestClientPolicyInRunAndControlAndEnvelope(t *testing.T) {
 		t.Fatalf("POST /files expected 403, got %d: %s", recUp.Code, recUp.Body.String())
 	}
 }
+
+func TestDefaultClientProfileAndConsentSelection(t *testing.T) {
+	app, _, srv := newTestApp(t)
+	ctrlSrv := httptest.NewServer(app.controlHandler())
+	defer ctrlSrv.Close()
+	sender := newLocalLink("secret")
+
+	// Set default profile to standard via sealed control API.
+	body, _ := json.Marshal(map[string]any{"profile": "standard"})
+	status, rawResp, lerr := sender.call(context.Background(), http.DefaultClient, ctrlSrv.URL+"/control/default-policy", http.MethodPost, body)
+	if lerr != nil || status != 200 {
+		t.Fatalf("default-policy status=%d err=%v body=%s", status, lerr, string(rawResp))
+	}
+	if got := app.controlStatus().DefaultClientProfile; got != PolicyProfileStandard {
+		t.Fatalf("control status default_client_profile = %q, want standard", got)
+	}
+
+	// Client 1 approves without explicit client_profile -> inherits standard.
+	id1 := registerClient(t, srv, testRedirect)
+	form1 := authorizeForm(id1, testCode)
+	resp1, _ := postAuthorize(t, srv, form1)
+	if resp1.StatusCode != http.StatusFound {
+		t.Fatalf("authorize 1 status=%d", resp1.StatusCode)
+	}
+	if p := app.clientPolicy(id1); p == nil || p.Profile != PolicyProfileStandard {
+		t.Fatalf("client 1 expected standard policy, got %+v", p)
+	}
+
+	// Client 2 explicitly selects read_only on consent page.
+	id2 := registerClient(t, srv, testRedirect)
+	form2 := authorizeForm(id2, testCode)
+	form2.Set("client_profile", "read_only")
+	resp2, _ := postAuthorize(t, srv, form2)
+	if resp2.StatusCode != http.StatusFound {
+		t.Fatalf("authorize 2 status=%d", resp2.StatusCode)
+	}
+	if p := app.clientPolicy(id2); p == nil || p.Profile != PolicyProfileReadOnly {
+		t.Fatalf("client 2 expected read_only policy, got %+v", p)
+	}
+}

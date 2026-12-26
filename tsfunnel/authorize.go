@@ -285,6 +285,7 @@ type consentData struct {
 	RedirectURI         string
 	State               string
 	CodeChallenge       string
+	DefaultProfile      string
 	CodeChallengeMethod string
 	Error               string
 	Fatal               bool
@@ -400,9 +401,24 @@ func renderConsent(w http.ResponseWriter, status int, cat *catalog, d consentDat
 		if d.Error != "" {
 			autofocus = " autofocus"
 		}
+		selFull, selStd, selRO := "", "", ""
+		switch d.DefaultProfile {
+		case PolicyProfileReadOnly:
+			selRO = " selected"
+		case PolicyProfileStandard:
+			selStd = " selected"
+		default:
+			selFull = " selected"
+		}
 		b.WriteString(`<label for="pairing_code">` + esc(cat.T("label_pairing_code")) + `</label>
 <input type="text" id="pairing_code" name="pairing_code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="000 000" required` + autofocus + `>
 <p class="hint">` + esc(cat.T("pairing_code_hint")) + `</p>
+<label for="client_profile" style="margin-top:14px">Initial permission profile</label>
+<select id="client_profile" name="client_profile" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid #353d47;background:#141619;color:#f1f3f5;font-size:14px">
+<option value="standard"` + selStd + `>Standard (recommended — no clipboard, replies, script edits, file writes, updates)</option>
+<option value="read_only"` + selRO + `>Read-only (view screen and notifications only)</option>
+<option value="full"` + selFull + `>Full access (all tools and actions)</option>
+</select>
 <label style="display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:16px"><input type="checkbox" name="remember_owner" value="1" style="margin-top:2px;width:18px;height:18px;flex:none;accent-color:#3fb950"><span>` + esc(cat.T("remember_owner_label")) + `</span></label>
 <p class="hint">` + esc(cat.T("remember_owner_hint")) + `</p>
 <button type="submit">` + esc(cat.T("btn_approve")) + `</button>`)
@@ -533,6 +549,9 @@ func (a *App) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 	client, known := a.state.Clients[d.ClientID]
 	registeredCount := len(a.state.Clients)
 	readOnly := a.stateReadOnly
+	if p, err := normalizeProfileName(a.state.DefaultClientProfile); err == nil {
+		d.DefaultProfile = p
+	}
 	a.mu.Unlock()
 	if !known {
 		log.Printf("[OAuth] Rejected authorization: unknown client (%s, registered=%d, state_read_only=%v)",
@@ -600,6 +619,7 @@ func (a *App) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 			CodeChallenge: d.CodeChallenge,
 			ExpiresAt:     a.now().Add(authCodeTTL).UnixMilli(),
 		}
+		a.applyPairingPolicyLocked(d.ClientID, r.PostForm.Get("client_profile"))
 		a.mu.Unlock()
 		issued = true
 		// Only when the owner asked for it does this browser stay signed in

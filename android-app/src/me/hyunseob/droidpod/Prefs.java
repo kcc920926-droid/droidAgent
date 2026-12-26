@@ -35,6 +35,8 @@ final class Prefs {
     static final String KEY_URL_MODE = "url_mode";
     /** Comma/whitespace-separated domain rules for open_url (exact or *.wildcard). */
     static final String KEY_URL_DOMAINS = "url_domains";
+    /** Default permission profile for newly paired clients: full, standard (default), or read_only. */
+    static final String KEY_DEFAULT_CLIENT_PROFILE = "default_client_profile";
     /** On-screen edge glow, status label and agent cursor while an agent controls the phone, on by default. */
     public static final String KEY_SHOW_OVERLAY = "show_overlay";
     private static final String KEY_KEEP_SCREEN_ON = "keep_screen_on";
@@ -255,6 +257,21 @@ final class Prefs {
                 .putString(KEY_URL_DOMAINS, cleaned)
                 .commit();
         Log.i(TAG, "url_filter mode=" + normalizedMode + " count=" + DomainRules.parse(cleaned).size());
+    }
+
+    static String defaultClientProfile(Context ctx) {
+        String raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_DEFAULT_CLIENT_PROFILE, "standard");
+        if ("full".equals(raw) || "read_only".equals(raw) || "standard".equals(raw)) return raw;
+        return "standard";
+    }
+
+    static void setDefaultClientProfile(Context ctx, String profile) {
+        String norm = ("full".equals(profile) || "read_only".equals(profile) || "standard".equals(profile))
+                ? profile : "standard";
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_DEFAULT_CLIENT_PROFILE, norm).commit();
+        Log.i(TAG, "default_client_profile=" + norm);
     }
 
     /**

@@ -60,6 +60,11 @@ ScrollView
               Text "URL domain filter" color=#FFF1F3F5 size=14
               Text "Blocklist · No domains blocked" color=#FF9AA4B0 size=12 top=2
             Text "Change" color=#FF6CB6FF size=13 pad=10,8,2,8 tappable
+          LinearLayout top=10
+            LinearLayout
+              Text "Default profile for new agents" color=#FFF1F3F5 size=14
+              Text "Standard" color=#FF9AA4B0 size=12 top=2
+            Text "Change" color=#FF6CB6FF size=13 pad=10,8,2,8 tappable
           View bg=#FF2A3038 top=14
           LinearLayout top=14
             LinearLayout
@@ -85,6 +90,7 @@ ScrollView
   state activityLastAt: 0 -> 1765500540000
   state activityLastClient: "" -> "Claude"
   sent to tsfunnel: GET /control/status
+  sent to tsfunnel: POST /control/default-policy {"profile":"standard"}
 == the latest call (changes)
                 Text "Recent activity" color=#FFF1F3F5 size=14
 -               Text "See which agent did what on this phone" color=#FF9AA4B0 size=12 top=2

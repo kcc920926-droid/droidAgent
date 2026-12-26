@@ -13,6 +13,7 @@ final class HealthRules {
     static final int LOW_BATTERY_PCT = 15;
     static final int OVERHEAT_TENTHS_C = 420; // 42.0 C
     static final long DEFAULT_COOLDOWN_MS = 30L * 60L * 1000L; // 30 minutes
+    static final long SECURITY_COOLDOWN_MS = 5L * 60L * 1000L; // 5 minutes
 
     private HealthRules() {
     }

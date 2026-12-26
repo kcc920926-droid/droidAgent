@@ -75,6 +75,11 @@ ScrollView
               Text "URL domain filter" color=#FFF1F3F5 size=14
               Text "Blocklist · No domains blocked" color=#FF9AA4B0 size=12 top=2
             Text "Change" color=#FF6CB6FF size=13 pad=10,8,2,8 tappable
+          LinearLayout top=10
+            LinearLayout
+              Text "Default profile for new agents" color=#FFF1F3F5 size=14
+              Text "Standard" color=#FF9AA4B0 size=12 top=2
+            Text "Change" color=#FF6CB6FF size=13 pad=10,8,2,8 tappable
           View bg=#FF2A3038 top=14
           LinearLayout top=14
             LinearLayout
@@ -123,6 +128,7 @@ ScrollView
   state connectedClients: [client-claude-0123456789|Claude|1765500000, c2|Cursor|0] -> [c2|Cursor|0]
   toast: "Revoked Claude."
   sent to tsfunnel: GET /control/status
+  sent to tsfunnel: POST /control/default-policy {"profile":"standard"}
 == Claude is gone (changes)
                 Text "Live · Public Funnel" color=#FF56D364 size=16
 -             Text "2 clients · TLS active" color=#FF9AA4B0 size=13 top=3
@@ -148,6 +154,7 @@ ScrollView
   toast: "Cursor was already revoked."
   sent to tsfunnel: POST /control/revoke {"client_id":"c2"}
   sent to tsfunnel: GET /control/status
+  sent to tsfunnel: POST /control/default-policy {"profile":"standard"}
 == a client that was already gone (changes)
 (nothing changed)
 > state: two clients again
@@ -163,6 +170,7 @@ ScrollView
   toast: "Could not reach the server. Nothing was revoked; try again in a moment."
   sent to tsfunnel: POST /control/revoke {"client_id":"c2"}
   sent to tsfunnel: GET /control/status
+  sent to tsfunnel: POST /control/default-policy {"profile":"standard"}
 == a revoke the server refuses (changes)
 (nothing changed)
 > state: two clients again
@@ -178,6 +186,7 @@ ScrollView
   toast: "Revoked 2 clients."
   sent to tsfunnel: POST /control/revoke_all {}
   sent to tsfunnel: GET /control/status
+  sent to tsfunnel: POST /control/default-policy {"profile":"standard"}
 == everyone revoked (changes)
                 Text "Live · Public Funnel" color=#FF56D364 size=16
 -             Text "1 client · TLS active" color=#FF9AA4B0 size=13 top=3
@@ -232,6 +241,7 @@ ScrollView
   toast: "Pairing unlocked. Enter the code again on the consent page."
   sent to tsfunnel: POST /control/pairing_unlock {}
   sent to tsfunnel: GET /control/status
+  sent to tsfunnel: POST /control/default-policy {"profile":"standard"}
 == unlocked (changes)
             Text "Enter this code on the browser consent page when connecting a new client." color=#FF9AA4B0 size=12 top=6
 -           LinearLayout top=6

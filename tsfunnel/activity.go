@@ -474,6 +474,10 @@ func (l *activityLog) add(e activityEntry) {
 	if !ok {
 		return
 	}
+	if e.Kind == activityCall && (e.ErrorCode == "permission_denied" || e.ErrorCode == "blocked_app" || e.ErrorCode == "blocked_domain") {
+		safeClient := strings.NewReplacer("|", "_", "\n", " ", "\r", " ").Replace(e.ClientName)
+		emit("SECURITY_BLOCK=%s|%s|%s", safeClient, e.Tool, e.ErrorCode)
+	}
 	g := l.groupOf(e)
 	if e.quiet() {
 		for i := len(g.entries) - 1; i >= 0; i-- {

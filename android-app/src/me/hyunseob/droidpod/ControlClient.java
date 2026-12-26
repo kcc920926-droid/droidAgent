@@ -58,6 +58,14 @@ final class ControlClient {
                 control("POST", "/control/pause", new JSONObject().put("paused", state.pausedAtArrival)
                         .put("pause_epoch", state.epoch));
             }
+            String wantProfile = Prefs.defaultClientProfile(ctx);
+            if (!wantProfile.equals(st.optString("default_client_profile", "full"))) {
+                try {
+                    control("POST", "/control/default-policy", new JSONObject().put("profile", wantProfile));
+                } catch (Exception ignored) {
+                    // Best-effort sync; also passed via DROIDPOD_DEFAULT_CLIENT_PROFILE on launch.
+                }
+            }
             StringBuilder names = new StringBuilder();
             List<BridgeState.ConnectedClient> list = new ArrayList<>();
             JSONArray clients = st.optJSONArray("clients");
@@ -394,6 +402,18 @@ final class ControlClient {
         }
         syncControl(ctx);
         return true;
+    }
+
+    static void syncDefaultPolicy(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        controlPool.execute(() -> {
+            try {
+                control("POST", "/control/default-policy",
+                        new JSONObject().put("profile", Prefs.defaultClientProfile(app)));
+            } catch (Exception ignored) {
+                // Next syncControl retries automatically.
+            }
+        });
     }
 
     /** The activity log, latest first. Blocking; call it off the main thread. */

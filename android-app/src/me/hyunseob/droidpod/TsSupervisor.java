@@ -109,6 +109,7 @@ final class TsSupervisor {
                     // Bound Go heap growth on spare phones (e.g. Galaxy S10 / One UI LMK).
                     env.put("GOMEMLIMIT", "192MiB");
                     env.put("GOGC", "50");
+                    env.put("DROIDPOD_DEFAULT_CLIENT_PROFILE", Prefs.defaultClientProfile(svc));
                     NetworkSnapshot netSnap = snapshotActiveNetwork(svc);
                     if (!netSnap.ifaces.isEmpty()) env.put("ANDROID_IFACES", netSnap.ifaces);
                     else env.remove("ANDROID_IFACES");

@@ -693,4 +693,7 @@
     <string name="settings_health_webhook_testing">正在发送状态测试…</string>
     <string name="toast_health_webhook_saved">状态告警 Webhook 已保存。</string>
     <string name="toast_health_webhook_off">状态告警 Webhook 已关闭。</string>
+    <string name="default_policy_title">新智能体默认权限</string>
+    <string name="default_policy_full">完全访问</string>
+    <string name="toast_default_policy_saved">默认权限已保存。</string>
 </resources>

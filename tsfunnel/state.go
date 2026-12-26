@@ -27,8 +27,9 @@ type PersistedState struct {
 	// challenges live only in memory and do not survive a restart.
 	Passkeys *passkeyOwner `json:"passkeys,omitempty"`
 	// Losing the connection to the owner must never restore agent access.
-	BrowserHold bool `json:"browser_hold,omitempty"`
-	TakeBlocked bool `json:"take_blocked,omitempty"`
+	BrowserHold          bool   `json:"browser_hold,omitempty"`
+	TakeBlocked          bool   `json:"take_blocked,omitempty"`
+	DefaultClientProfile string `json:"default_client_profile,omitempty"`
 }
 
 type OAuthClient struct {

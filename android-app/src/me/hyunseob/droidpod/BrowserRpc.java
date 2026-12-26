@@ -65,11 +65,13 @@ final class BrowserRpc {
     private static final ReentrantLock transitions = new ReentrantLock(true);
 
     private final Context ctx;
+    private final ManagedBrowserEngine engine;
     private final BrowserSessionManager manager;
 
     BrowserRpc(Context ctx, ManagedBrowserEngine engine) {
         Context app = ctx.getApplicationContext();
         this.ctx = app;
+        this.engine = engine;
         manager = new BrowserSessionManager(engine, new BrowserSessionManager.Host() {
             @Override
             public long now() {
@@ -145,6 +147,10 @@ final class BrowserRpc {
                             ? "android_version" : "disabled_by_owner"));
         }
         return shared;
+    }
+
+    static boolean engineSupported(Context ctx) {
+        return !(get(ctx).engine instanceof UnavailableBrowserEngine);
     }
 
     /** For tests; null forgets everything but what is saved, as a new process does. */

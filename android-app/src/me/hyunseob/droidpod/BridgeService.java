@@ -561,6 +561,13 @@ public class BridgeService extends Service {
             ControlClient.pollControl(this);
             return;
         }
+        if (event.startsWith("SECURITY_BLOCK=")) {
+            String[] parts = event.substring("SECURITY_BLOCK=".length()).split("\\|", 3);
+            if (parts.length == 3) {
+                Webhooks.dispatchSecurityBlockAlert(this, parts[0], parts[1], parts[2]);
+            }
+            return;
+        }
         boolean tailnetOnly = Prefs.MODE_TAILNET.equals(Prefs.networkMode(this));
         long elapsedNow = SystemClock.elapsedRealtime();
         TsEvents.Outcome[] out = new TsEvents.Outcome[1];

@@ -145,7 +145,11 @@ func (a *App) handleVerify(w http.ResponseWriter, r *http.Request) {
 	for k, g := range a.devices {
 		if g.userCode == user && !g.approved && !g.denied {
 			key = k
-			d = consentData{ClientID: g.clientID, ClientName: a.state.Clients[g.clientID].ClientName, UserCode: g.userCode}
+			defProf := PolicyProfileFull
+			if p, err := normalizeProfileName(a.state.DefaultClientProfile); err == nil {
+				defProf = p
+			}
+			d = consentData{ClientID: g.clientID, ClientName: a.state.Clients[g.clientID].ClientName, UserCode: g.userCode, DefaultProfile: defProf}
 			break
 		}
 	}
@@ -171,6 +175,9 @@ func (a *App) handleVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g.approved, g.denied = !deny, deny
+	if !deny {
+		a.applyPairingPolicyLocked(g.clientID, form.Get("client_profile"))
+	}
 	a.mu.Unlock()
 	if !deny && !a.unlessRevoked(gen, func() {
 		if form.Get("remember_owner") == "1" {
