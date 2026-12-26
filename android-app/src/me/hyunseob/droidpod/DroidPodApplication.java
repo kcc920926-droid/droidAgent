@@ -2,11 +2,8 @@ package me.hyunseob.droidpod;
 
 import android.app.Application;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.util.Log;
 import java.util.Arrays;
-import me.hyunseob.droidpod.browser.CefriumBrowserEngine;
-import me.hyunseob.droidpod.browser.ManagedBrowserEngine;
 
 public final class DroidPodApplication extends Application {
     @Override
@@ -19,7 +16,6 @@ public final class DroidPodApplication extends Application {
         // Run before any service, even when Android starts us without an activity.
         initializeGuard(getSharedPreferences(Prefs.PREFS, MODE_PRIVATE));
         Diagnostics.appStarted(this);
-        if (Build.VERSION.SDK_INT >= ManagedBrowserEngine.MIN_ANDROID_API) CefriumBrowserEngine.prepare(this);
     }
 
     @Override

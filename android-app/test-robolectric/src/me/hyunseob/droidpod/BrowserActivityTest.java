@@ -58,6 +58,7 @@ public class BrowserActivityTest {
     @Before public void setUp() throws Exception {
         TestApp.reset();
         ctx = TestApp.app();
+        Prefs.setBrowserEnabled(ctx, true);
         engine = new FakeBrowserEngine();
         engine.container = host -> new View((BrowserActivity) host);
         BrowserRpc.replace(rpc = new BrowserRpc(ctx, engine));

@@ -66,17 +66,17 @@ ScrollView
             LinearLayout
               Text "Let agents use the browser" color=#FFF1F3F5 size=14
               Text "Switching it off closes every tab at once. It can only be switched on again here." color=#FF9AA4B0 size=12 top=2
-            Switch "" color=#FFFFFFFF size=14 on desc="Let agents use the browser"
+            Switch "" color=#FFFFFFFF size=14 off desc="Let agents use the browser"
           LinearLayout top=10
             LinearLayout
               Text "Floating browser preview" color=#FFF1F3F5 size=14
               Text "Watch agent tasks in a small window. Tap to open full screen or drag to move it." color=#FF9AA4B0 size=12 top=2
-            Switch "" color=#FFFFFFFF size=14 on desc="Floating browser preview"
-          Button "Open browser" color=#FFF1F3F5 size=13 plain bg=#FF262C34 stroke=#FF353D47/1 pad=14,0,14,0 top=10 tappable
+            Switch "" color=#4DFFFFFF size=14 on desc="Floating browser preview" disabled alpha=0.4
+          Button "Open browser" color=#FFF1F3F5 size=13 plain bg=#FF262C34 stroke=#FF353D47/1 pad=14,0,14,0 top=10 disabled alpha=0.4 tappable
           LinearLayout top=14
             LinearLayout
               Text "Status" color=#FFF1F3F5 size=14
-              Text "Not in use" color=#FF9AA4B0 size=12 top=2
+              Text "Off. Agents cannot open pages." color=#FF9AA4B0 size=12 top=2
           View bg=#FF2A3038 top=14
           LinearLayout top=14
             LinearLayout
@@ -99,13 +99,13 @@ ScrollView
             LinearLayout
               Text "Look for new versions" color=#FFF1F3F5 size=14
               Text "Asks GitHub once a day which release is the latest. GitHub sees this phone's IP address and nothing else about it." color=#FF9AA4B0 size=12 top=2
-            Switch "" color=#FFFFFFFF size=14 on desc="Look for new versions"
+            Switch "" color=#FFFFFFFF size=14 off desc="Look for new versions"
           View bg=#FF2A3038 top=14
           LinearLayout top=14
             LinearLayout
               Text "Let agents update DroidPod" color=#FFF1F3F5 size=14
               Text "Any paired agent can check for updates and install the latest official release. It cannot choose another file." color=#FF9AA4B0 size=12 top=2
-            Switch "" color=#FFFFFFFF size=14 on desc="Let agents update DroidPod"
+            Switch "" color=#FFFFFFFF size=14 off desc="Let agents update DroidPod"
         LinearLayout bg=#FF1C2026 stroke=#FF2A3038/1 pad=18,18,18,18 top=14
           LinearLayout tappable
             Text "System checks" color=#FFF1F3F5 size=16
@@ -415,7 +415,7 @@ ScrollView
 +               Text "Connecting to Tailscale…" color=#FFF1F3F5 size=16
 +             Text "Resetting Tailscale node…" color=#FF9AA4B0 size=13 top=3
 +           Button "Pause" color=#FFF1F3F5 size=13 plain bg=#FF262C34 stroke=#FF353D47/1 pad=14,0,14,0 tappable
-+         Button "Open browser" color=#FFFFFFFF size=13 highlighted bg=#FF1F7A31 pad=14,0,14,0 top=12 tappable
++         Button "Open browser" color=#FFFFFFFF size=13 highlighted bg=#FF1F7A31 pad=14,0,14,0 top=12 disabled alpha=0.4 tappable
   ...
           LinearLayout bg=#FF1C2026 stroke=#FF2A3038/1 pad=18,18,18,18 top=14
 -           Text "Display" color=#FFF1F3F5 size=16
@@ -473,7 +473,7 @@ ScrollView
               LinearLayout
 -               Text "Let agents use the browser" color=#FFF1F3F5 size=14
 -               Text "Switching it off closes every tab at once. It can only be switched on again here." color=#FF9AA4B0 size=12 top=2
--             Switch "" color=#FFFFFFFF size=14 on desc="Let agents use the browser"
+-             Switch "" color=#FFFFFFFF size=14 off desc="Let agents use the browser"
 +               Text "Protect sensitive apps" color=#FFF1F3F5 size=14
 +               Text "Only selected apps are protected. Turning this off also lets paired agents paste sensitive clipboard items into password fields." color=#FF9AA4B0 size=12 top=2
 +             Switch "" color=#FFFFFFFF size=14 on desc="Protect sensitive apps"
@@ -481,12 +481,12 @@ ScrollView
               LinearLayout
 -               Text "Floating browser preview" color=#FFF1F3F5 size=14
 -               Text "Watch agent tasks in a small window. Tap to open full screen or drag to move it." color=#FF9AA4B0 size=12 top=2
--             Switch "" color=#FFFFFFFF size=14 on desc="Floating browser preview"
--           Button "Open browser" color=#FFF1F3F5 size=13 plain bg=#FF262C34 stroke=#FF353D47/1 pad=14,0,14,0 top=10 tappable
+-             Switch "" color=#4DFFFFFF size=14 on desc="Floating browser preview" disabled alpha=0.4
+-           Button "Open browser" color=#FFF1F3F5 size=13 plain bg=#FF262C34 stroke=#FF353D47/1 pad=14,0,14,0 top=10 disabled alpha=0.4 tappable
 -           LinearLayout top=14
 -             LinearLayout
 -               Text "Status" color=#FFF1F3F5 size=14
--               Text "Not in use" color=#FF9AA4B0 size=12 top=2
+-               Text "Off. Agents cannot open pages." color=#FF9AA4B0 size=12 top=2
 +               Text "Protected apps" color=#FFF1F3F5 size=14
 +               Text "No apps selected" color=#FF9AA4B0 size=12 top=2
 +             Text "Change" color=#FF6CB6FF size=13 pad=10,8,2,8 tappable
@@ -513,7 +513,7 @@ ScrollView
               LinearLayout
 -               Text "Look for new versions" color=#FFF1F3F5 size=14
 -               Text "Asks GitHub once a day which release is the latest. GitHub sees this phone's IP address and nothing else about it." color=#FF9AA4B0 size=12 top=2
--             Switch "" color=#FFFFFFFF size=14 on desc="Look for new versions"
+-             Switch "" color=#FFFFFFFF size=14 off desc="Look for new versions"
 -           View bg=#FF2A3038 top=14
 +               Text "Recent activity" color=#FFF1F3F5 size=14
 +               Text "See which agent did what on this phone" color=#FF9AA4B0 size=12 top=2
@@ -522,7 +522,7 @@ ScrollView
               LinearLayout
 -               Text "Let agents update DroidPod" color=#FFF1F3F5 size=14
 -               Text "Any paired agent can check for updates and install the latest official release. It cannot choose another file." color=#FF9AA4B0 size=12 top=2
--             Switch "" color=#FFFFFFFF size=14 on desc="Let agents update DroidPod"
+-             Switch "" color=#FFFFFFFF size=14 off desc="Let agents update DroidPod"
 -         LinearLayout bg=#FF1C2026 stroke=#FF2A3038/1 pad=18,18,18,18 top=14
 -           LinearLayout tappable
 -             Text "System checks" color=#FFF1F3F5 size=16

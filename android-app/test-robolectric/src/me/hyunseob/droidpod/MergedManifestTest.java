@@ -66,7 +66,6 @@ public class MergedManifestTest {
         for (Element e : children(manifest, "uses-permission", "uses-permission-sdk-23")) found.add(get(e, "name"));
         assertEquals(new TreeSet<>(List.of(
                 P + "ACCESS_NETWORK_STATE",
-                P + "CREDENTIAL_MANAGER_QUERY_CANDIDATE_CREDENTIALS",
                 P + "FOREGROUND_SERVICE",
                 P + "FOREGROUND_SERVICE_MEDIA_PROJECTION",
                 P + "FOREGROUND_SERVICE_SPECIAL_USE",
@@ -79,8 +78,7 @@ public class MergedManifestTest {
                 P + "TURN_SCREEN_ON",
                 P + "UPDATE_PACKAGES_WITHOUT_USER_ACTION",
                 P + "WAKE_LOCK",
-                P + "WRITE_EXTERNAL_STORAGE",
-                "me.hyunseob.droidpod.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")), found);
+                P + "WRITE_EXTERNAL_STORAGE")), found);
     }
 
     @Test
@@ -92,7 +90,7 @@ public class MergedManifestTest {
             if (get(e, "exported").equals("true")) exported.add(name.replace("me.hyunseob.droidpod.", ""));
         }
         assertEquals(Set.of("BootReceiver", "MainActivity", "NotificationBridgeService", "PhoneAccessibilityService",
-                "ShareReceiverActivity", "BrowserLauncherActivity"), exported);
+                "ShareReceiverActivity"), exported);
     }
 
     @Test
@@ -108,32 +106,22 @@ public class MergedManifestTest {
 
         Element launcher = children(app, "activity").stream()
                 .filter(e -> get(e, "name").endsWith(".BrowserLauncherActivity")).findFirst().orElseThrow();
+        assertEquals("false", get(launcher, "exported"));
         assertEquals(get(viewer, "label"), get(launcher, "label"));
         assertEquals("true", get(launcher, "noHistory"));
         assertEquals("true", get(launcher, "excludeFromRecents"));
-        Element filter = children(launcher, "intent-filter").get(0);
-        assertEquals("android.intent.action.MAIN", get(children(filter, "action").get(0), "name"));
-        assertEquals("android.intent.category.LAUNCHER", get(children(filter, "category").get(0), "name"));
-        assertTrue(children(filter, "data").isEmpty());
+        assertTrue(children(launcher, "intent-filter").isEmpty());
     }
 
     @Test
     public void theEnginesOwnComponents() {
         Set<String> found = new TreeSet<>();
-        int renderers = 0;
         for (Element e : components()) {
             String name = get(e, "name");
             if (name.startsWith("me.hyunseob.droidpod.")) continue;
-            if (name.startsWith("com.cefrium.ChildServices$Sandboxed")) {
-                assertEquals(name + " runs pages", "true", get(e, "isolatedProcess"));
-                renderers++;
-            } else {
-                found.add(name);
-            }
+            found.add(name);
         }
-        assertTrue(renderers > 0);
-        assertEquals(Set.of("com.cefrium.CefriumFileProvider", "com.cefrium.ChildServices$Privileged0",
-                "com.cefrium.ChildServices$Privileged1", "com.cefrium.ChildServices$Privileged2"), found);
+        assertEquals(Set.of(), found);
     }
 
     @Test
@@ -143,8 +131,7 @@ public class MergedManifestTest {
         assertEquals("@xml/data_extraction_rules", get(app, "dataExtractionRules"));
         assertEquals("true", get(app, "extractNativeLibs"));
         assertFalse(get(app, "debuggable").equals("true"));
-        // Keeps DroidPodApplication out of the processes that run pages.
-        assertEquals("com.cefrium.CefriumAppComponentFactory", get(app, "appComponentFactory"));
+        assertEquals("", get(app, "appComponentFactory"));
         Element levels = children(manifest, "uses-sdk").get(0);
         assertEquals("28", get(levels, "minSdkVersion"));
         assertEquals("36", get(levels, "targetSdkVersion"));

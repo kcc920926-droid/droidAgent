@@ -93,6 +93,7 @@ public class BrowserPipOverlayTest {
     @Before public void connect() {
         TestApp.reset();
         A11y.reset();
+        Prefs.setBrowserEnabled(app, true);
         BridgeState.update(e -> e.serviceRunning = true);
         engine = new FakeBrowserEngine();
         BrowserRpc.replace(rpc = new BrowserRpc(app, engine));

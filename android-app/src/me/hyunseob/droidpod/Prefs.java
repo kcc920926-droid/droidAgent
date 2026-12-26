@@ -169,7 +169,7 @@ final class Prefs {
     }
 
     static boolean browserEnabled(Context ctx) {
-        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_BROWSER_ENABLED, true);
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_BROWSER_ENABLED, false);
     }
 
     /** For {@link BrowserRpc#setEnabled}, which also ends what the browser is doing. False when it could not be written. */
@@ -253,7 +253,7 @@ final class Prefs {
     }
 
     static boolean updateChecksEnabled(Context ctx) {
-        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_UPDATE_CHECKS, true);
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_UPDATE_CHECKS, false);
     }
 
     static void setUpdateChecks(Context ctx, boolean enabled) {
@@ -262,7 +262,7 @@ final class Prefs {
     }
 
     static boolean agentUpdatesEnabled(Context ctx) {
-        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AGENT_UPDATES, true);
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AGENT_UPDATES, false);
     }
 
     /** Only the app's own screen calls this, so no client can give itself the right. */

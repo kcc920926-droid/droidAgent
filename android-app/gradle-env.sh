@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Finds what the Gradle build needs. Sourced by build.sh, sign.sh and
 # test-robolectric.sh, which describe the variables it reads; sets
-#   JAVA_HOME      a JDK 25 or newer
+#   JAVA_HOME      a JDK 17 or newer
 #   ANDROID_HOME   the Android SDK
 #   BUILD_TOOLS    the folder of its build tools
 # and defines run_gradle, die and warn.
@@ -21,8 +21,7 @@ warn() {
 }
 
 # ---- JDK ---------------------------------------------------------------------
-# The browser engine's classes are compiled for Java 25, so the compiler has to
-# be able to read those. DroidPod's own code stays at Java 17.
+# Lightweight build (no Cefrium engine) only requires JDK 17 or newer.
 java_major() {
   [ -n "$1" ] && [ -x "$1/bin/javac" ] || return 0
   "$1/bin/javac" -version 2>&1 | sed -n 's/^javac \([0-9]*\).*/\1/p' | head -n 1
@@ -39,11 +38,16 @@ find_jdk() {
     "${JAVA_HOME_25_ARM64:-}" \
     /opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home \
     /usr/local/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home \
-    "$([ -x /usr/libexec/java_home ] && /usr/libexec/java_home -v 25 2>/dev/null || true)" \
+    /opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home \
+    /usr/local/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home \
+    /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
+    /usr/local/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
+    /opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home \
+    "$([ -x /usr/libexec/java_home ] && /usr/libexec/java_home -v 17+ 2>/dev/null || true)" \
     "$LAB/jdk/Contents/Home" \
     "$path_jdk"; do
     major="$(java_major "$candidate")"
-    if [ -n "$major" ] && [ "$major" -ge 25 ]; then
+    if [ -n "$major" ] && [ "$major" -ge 17 ]; then
       echo "$candidate"
       return 0
     fi
@@ -51,9 +55,9 @@ find_jdk() {
 }
 
 FOUND_JDK="$(find_jdk)"
-[ -n "$FOUND_JDK" ] || die "No JDK 25 or newer found; the browser engine's classes need it. Install one (brew install openjdk@25, or Temurin 25) and set JAVA_HOME."
+[ -n "$FOUND_JDK" ] || die "No JDK 17 or newer found. Install one (brew install openjdk@21 or openjdk@17) and set JAVA_HOME."
 if [ -n "${JAVA_HOME:-}" ] && [ "$FOUND_JDK" != "$JAVA_HOME" ]; then
-  warn "JAVA_HOME=$JAVA_HOME is older than JDK 25; using $FOUND_JDK."
+  warn "JAVA_HOME=$JAVA_HOME is older than JDK 17; using $FOUND_JDK."
 fi
 export JAVA_HOME="$FOUND_JDK"
 export PATH="$JAVA_HOME/bin:$PATH"

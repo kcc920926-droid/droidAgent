@@ -53,6 +53,8 @@ public class UpdaterTest {
     public void installedFromARelease() throws Exception {
         TestApp.reset();
         ctx = TestApp.app();
+        Prefs.setUpdateChecks(ctx, true);
+        Prefs.setAgentUpdates(ctx, true);
         github = new FakeReleases();
         ReflectionHelpers.setStaticField(Updater.class, "net", github);
         packages = shadowOf(ctx.getPackageManager());

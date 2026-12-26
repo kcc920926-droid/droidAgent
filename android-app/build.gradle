@@ -2,7 +2,6 @@ import java.util.regex.Pattern
 
 plugins {
     id 'com.android.application' version '9.4.1'
-    id 'com.cefrium' version '0.23.0'
 }
 
 // ---- What is built ---------------------------------------------------------------
@@ -45,17 +44,24 @@ android {
 
     sourceSets {
         main {
-            // What DroidPod takes from the engine's manifest and what it does not.
-            // Its own AndroidManifest.xml is laid over it: see ownManifest below.
-            manifest.srcFile 'engine-manifest.xml'
-            java.srcDirs = ['src']
+            // Minimal base manifest for the lightweight build (no Cefrium engine).
+            manifest.srcFile 'lite-manifest.xml'
+            java {
+                srcDirs = ['src']
+                exclude 'me/hyunseob/droidpod/browser/CefriumBrowserEngine.java'
+            }
             res.srcDirs = ['res']
-            // The engine's license asks for its notices to come with the app.
+            // Licenses and notices shipped with the app.
             assets.srcDirs = ['assets']
             resources.srcDirs = []
         }
         test {
-            java.srcDirs = ['test-robolectric/src', 'test-shared']
+            java {
+                srcDirs = ['test-robolectric/src', 'test-shared']
+                exclude 'me/hyunseob/droidpod/browser/PageDriverTest.java'
+                exclude 'me/hyunseob/droidpod/browser/BrowserPlatformTest.java'
+                exclude 'me/hyunseob/droidpod/browser/PageDriverChromiumTest.java'
+            }
             resources.srcDirs = ['test-robolectric/resources']
         }
     }
@@ -163,11 +169,6 @@ androidComponents {
 }
 
 dependencies {
-    // The managed browser's engine (see me.hyunseob.droidpod.browser). Only
-    // CefriumBrowserEngine may use it. License: assets/THIRD_PARTY_NOTICES.md.
-    implementation 'com.cefrium:cefrium-sdk-core:0.23.0'
-    implementation "com.cefrium:cefrium-native-codecs-$targetAbi:0.23.0"
-
     testLibraries.each { testImplementation it }
 }
 
@@ -259,13 +260,3 @@ androidComponents {
     }
 }
 
-// ---- Android 17 renderers ------------------------------------------------------------
-// With compileSdk 37 or newer the engine's plugin adds native renderer services
-// (NativeSandboxed*), which the Android 17 test phone tries to load as Java
-// classes. Without them the engine uses its isolated Java services
-// (isolatedProcess="true", exported="false") on every Android version.
-tasks.configureEach { task ->
-    if (task.name.startsWith('generateCefriumJavalessManifest')) {
-        task.doLast { task.outputFile.get().asFile.text = '<manifest><application /></manifest>' }
-    }
-}

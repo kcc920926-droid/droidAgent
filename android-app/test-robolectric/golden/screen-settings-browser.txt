@@ -99,20 +99,20 @@ ScrollView
             LinearLayout
               Text "Look for new versions" color=#FFF1F3F5 size=14
               Text "Asks GitHub once a day which release is the latest. GitHub sees this phone's IP address and nothing else about it." color=#FF9AA4B0 size=12 top=2
-            Switch "" color=#FFFFFFFF size=14 on desc="Look for new versions"
+            Switch "" color=#FFFFFFFF size=14 off desc="Look for new versions"
           View bg=#FF2A3038 top=14
           LinearLayout top=14
             LinearLayout
               Text "Let agents update DroidPod" color=#FFF1F3F5 size=14
               Text "Any paired agent can check for updates and install the latest official release. It cannot choose another file." color=#FF9AA4B0 size=12 top=2
-            Switch "" color=#FFFFFFFF size=14 on desc="Let agents update DroidPod"
+            Switch "" color=#FFFFFFFF size=14 off desc="Let agents update DroidPod"
         LinearLayout bg=#FF1C2026 stroke=#FF2A3038/1 pad=18,18,18,18 top=14
           LinearLayout tappable
             Text "System checks" color=#FFF1F3F5 size=16
             Text "5/5 ready · Show" color=#FF56D364 size=13
         Text "DroidPod v<version> · OAuth 2.0 (PKCE S256) · Standalone tsnet" color=#FF8B96A3 size=12 top=20
 > tap "Let agents use the browser"
-  pref browser_enabled: null -> false
+  pref browser_enabled: true -> false
 == switched off (changes)
                 Text "Switching it off closes every tab at once. It can only be switched on again here." color=#FF9AA4B0 size=12 top=2
 -             Switch "" color=#FFFFFFFF size=14 on desc="Let agents use the browser"

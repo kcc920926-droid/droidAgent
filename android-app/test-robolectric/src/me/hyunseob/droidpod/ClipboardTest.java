@@ -90,6 +90,7 @@ public class ClipboardTest {
     }
 
     @Test public void writeRestoresFloatingBrowserWatchWithTheSameTask() throws Exception {
+        Prefs.setBrowserEnabled(TestApp.app(), true);
         BridgeState.update(e -> e.serviceRunning = true);
         ax.app("Public", Node.of("com.public", "View", 0, 0, 320, 470));
         ax.service.onServiceConnected();
@@ -114,6 +115,7 @@ public class ClipboardTest {
     }
 
     @Test public void refusesBothActionsOverManualAndOwnerBrowser() throws Exception {
+        Prefs.setBrowserEnabled(TestApp.app(), true);
         ActivityController<BrowserActivity> viewer = Robolectric.buildActivity(BrowserActivity.class).setup();
         try {
             assertTrue(BrowserDisplay.privateScreen());

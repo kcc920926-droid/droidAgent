@@ -4,9 +4,9 @@
 Usage: check-apk.py <apk> <abi>
 
 - The native libraries, and no others: libtsfunnel.so stored, because it is run
-  as a program from where Android extracts it (AGENTS.md), and libcef.so, the
-  managed browser's engine, compressed, because it takes 215 MB otherwise.
-- The licenses and notices for the browser engine and libtsgo.
+  as a program from where Android extracts it (AGENTS.md). No libcef.so in the
+  lightweight build.
+- The licenses and notices for libtsgo (and existing bundled notices).
 """
 
 import sys
@@ -23,7 +23,6 @@ def problems(path, abi):
     methods = {zipfile.ZIP_STORED: "stored", zipfile.ZIP_DEFLATED: "compressed"}
     wanted = {
         f"lib/{abi}/libtsfunnel.so": zipfile.ZIP_STORED,
-        f"lib/{abi}/libcef.so": zipfile.ZIP_DEFLATED,
         **{f"assets/{name}": zipfile.ZIP_DEFLATED for name in NOTICES},
     }
     with zipfile.ZipFile(path) as apk:

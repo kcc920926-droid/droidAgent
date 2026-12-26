@@ -129,6 +129,7 @@ public class SettingsScreenTest {
     @Test
     public void managedBrowser() throws Exception {
         FakeBrowserEngine engine = new FakeBrowserEngine();
+        Prefs.setBrowserEnabled(TestApp.app(), true);
         BrowserRpc.replace(new BrowserRpc(TestApp.app(), engine));
         Transcript log = new Transcript();
         Screen s = Screen.launch(log);

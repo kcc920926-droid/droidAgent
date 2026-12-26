@@ -66,6 +66,7 @@ public class BrowserRpcTest {
         TestApp.reset();
         A11y.reset();
         ctx = TestApp.app();
+        Prefs.setBrowserEnabled(ctx, true);
         BridgeState.update(bs -> bs.mcpUrl = "https://phone.tail1.ts.net/mcp");
         rpc = new RpcDispatcher(TestApp.service());
         newProcess();

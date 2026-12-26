@@ -88,14 +88,16 @@ public class UpdateScreenTest {
 
     @Test
     public void theOwnersSwitches() {
+        assertFalse(Prefs.updateChecksEnabled(TestApp.app()));
+        assertFalse(Prefs.agentUpdatesEnabled(TestApp.app()));
         Screen s = Screen.launch(new Transcript());
         s.tap("Settings").tap("Check now");
         assertEquals(1, github.asked.size());
         s.tap("Look for new versions").tap("Let agents update DroidPod");
-        assertFalse(Prefs.updateChecksEnabled(TestApp.app()));
-        assertFalse(Prefs.agentUpdatesEnabled(TestApp.app()));
-        s.tap("Look for new versions").tap("Let agents update DroidPod");
         assertTrue(Prefs.updateChecksEnabled(TestApp.app()));
         assertTrue(Prefs.agentUpdatesEnabled(TestApp.app()));
+        s.tap("Look for new versions").tap("Let agents update DroidPod");
+        assertFalse(Prefs.updateChecksEnabled(TestApp.app()));
+        assertFalse(Prefs.agentUpdatesEnabled(TestApp.app()));
     }
 }

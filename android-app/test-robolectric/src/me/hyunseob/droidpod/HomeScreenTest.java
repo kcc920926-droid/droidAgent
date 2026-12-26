@@ -43,12 +43,18 @@ public class HomeScreenTest {
     @Test
     public void openBrowserFromHome() {
         live();
-        Transcript log = new Transcript();
-        Screen screen = Screen.launch(log);
-        screen.tap("Open browser");
-        assertTrue(log.text(), log.text().contains("opens: .BrowserActivity"));
-        Prefs.setBrowserEnabled(TestApp.app(), false);
-        assertFalse(screen.refresh().canTap("Open browser"));
+        Prefs.setBrowserEnabled(TestApp.app(), true);
+        BrowserRpc.replace(new BrowserRpc(TestApp.app(), new me.hyunseob.droidpod.browser.FakeBrowserEngine()));
+        try {
+            Transcript log = new Transcript();
+            Screen screen = Screen.launch(log);
+            screen.tap("Open browser");
+            assertTrue(log.text(), log.text().contains("opens: .BrowserActivity"));
+            Prefs.setBrowserEnabled(TestApp.app(), false);
+            assertFalse(screen.refresh().canTap("Open browser"));
+        } finally {
+            BrowserRpc.replace(null);
+        }
     }
 
     @Test
