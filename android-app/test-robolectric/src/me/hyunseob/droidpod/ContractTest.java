@@ -92,6 +92,19 @@ public class ContractTest {
                 return true;
             }
         }
+        if (event.startsWith("SECURITY_BLOCK=")) {
+            Webhooks.resetHealthCooldownForTest();
+            Prefs.saveHealthWebhook(service, "https://hooks.slack.com/services/T00/B00/XXX");
+            try (FakeTsfunnel ts = new FakeTsfunnel()) {
+                ts.answer("/control/webhook", 202, "{\"ok\":true,\"queued\":true}");
+                ts.hold("/control/webhook");
+                service.handleTsEvent(event);
+                ts.awaitHeld();
+                ts.release();
+                TestApp.settle();
+                return ts.takeRequests().contains("POST /control/webhook ");
+            }
+        }
         if (troubled) {
             BridgeState.update(e -> {
                 e.tsOnline = false;

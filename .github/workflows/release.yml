@@ -14,11 +14,6 @@
 name: Release
 
 on:
-  schedule:
-    # 09:23 in Korea, so that a failed release is seen during the day.
-    - cron: "23 0 * * *"
-  push:
-    tags: ["v*"]
   workflow_dispatch:
     inputs:
       bump:
